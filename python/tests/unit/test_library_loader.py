@@ -11,17 +11,71 @@ import pyraichu
 from pyraichu import ModelError, library
 
 
+def _boolean(name: str, init: bool) -> dict:
+    return {"name": name, "kind": "bool", "init": {"kind": "bool", "value": init}}
+
+
+def _write(attribute: str, value: dict) -> dict:
+    return {
+        "name": f"update_{attribute}",
+        "effects": [{"target": {"component": "$self", "attribute": attribute}, "value": value}],
+    }
+
+
+def _own(attribute: str) -> dict:
+    return {"op": "attr", "attr": {"component": "$self", "attribute": attribute}}
+
+
+#: Three fragments the library writes itself: a signal a mode may cut, an
+#: input fed by any connected signal, and an output following an attribute.
+FRAGMENTS = [
+    {
+        "name": "signal_out",
+        "parameters": [{"name": "name", "kind": "string"}],
+        "body": {
+            "attributes": [_boolean("${name}_fed_out", False), _boolean("${name}_fed_available_out", True)],
+            "ports": [{"name": "${name}_out", "dir": "out", "attr": "${name}_fed_out"}],
+            "propagations": [_write("${name}_fed_out", _own("${name}_fed_available_out"))],
+        },
+        "targetable": [{"attribute": "${name}_fed_available_out", "rule": "any_cuts"}],
+    },
+    {
+        "name": "signal_in",
+        "parameters": [{"name": "name", "kind": "string"}],
+        "body": {
+            "attributes": [_boolean("${name}_fed_in", False)],
+            "ports": [{"name": "${name}_in", "dir": "in"}],
+            "propagations": [
+                _write(
+                    "${name}_fed_in",
+                    {"op": "port_agg", "agg": "any", "port": {"component": "$self", "port": "${name}_in"}},
+                )
+            ],
+        },
+    },
+    {
+        "name": "relay_out",
+        "parameters": [{"name": "name", "kind": "string"}, {"name": "follows", "kind": "string"}],
+        "body": {
+            "attributes": [_boolean("${name}_fed_out", False)],
+            "ports": [{"name": "${name}_out", "dir": "out", "attr": "${name}_fed_out"}],
+            "propagations": [_write("${name}_fed_out", _own("${follows}"))],
+        },
+    },
+]
+
+
 def lamp_library() -> dict:
     return {
         "raichu_library": {"format": 1},
         "library": {
             "name": "home",
             "version": "1.0.0",
-            "imports": ["std"],
+            "fragments": FRAGMENTS,
             "types": [
                 {
                     "name": "Switch",
-                    "uses": [{"fragment": "std.bool_source_out", "with": {"name": "power"}}],
+                    "uses": [{"fragment": "signal_out", "with": {"name": "power"}}],
                     "modes": [
                         {
                             "name": "stuck_off",
@@ -33,11 +87,8 @@ def lamp_library() -> dict:
                 {
                     "name": "Lamp",
                     "uses": [
-                        {"fragment": "std.bool_flow_in", "with": {"name": "power"}},
-                        {
-                            "fragment": "std.bool_flow_out",
-                            "with": {"name": "light", "prod_cond": [["power_fed_in"]]},
-                        },
+                        {"fragment": "signal_in", "with": {"name": "power"}},
+                        {"fragment": "relay_out", "with": {"name": "light", "follows": "power_fed_in"}},
                     ],
                 },
             ],
@@ -114,9 +165,9 @@ def test_a_library_version_mismatch_names_both_versions():
 def test_load_model_routes_a_system_document_to_the_library_loader():
     model = pyraichu.load_model(room_system(), libraries=[lamp_library()])
     assert model.name == "room"
-    # Provenance names the fragment that declared the element; the `std`
-    # name forwards to it.
-    assert model.provenance["attribute:L.light_fed_out"]["fragment"] == "muscadet.bool_flow_out"
+    # Provenance names the fragment that declared the element, qualified
+    # by its library.
+    assert model.provenance["attribute:L.light_fed_out"]["fragment"] == "home.relay_out"
 
 
 def test_a_flat_model_still_loads_and_runs_unchanged():

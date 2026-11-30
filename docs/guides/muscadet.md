@@ -41,4 +41,7 @@ public surface:
   muscadet registers `"muscadet"` when its translator is imported;
 - the **library loader**, `pyraichu.library.load_system`, for a translator
   that writes types and a system applying them
-  ([Component type libraries](component-libraries.md)).
+  ([Component type libraries](component-libraries.md)). The engine ships
+  one library, `std`; the library of muscadet's fragments (boolean and
+  continuous flows, logic gates, volumes, rule sets) ships with muscadet,
+  which hands it to the loader beside the libraries that import it.

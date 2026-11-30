@@ -964,7 +964,9 @@ message.
 
 The value must be finite and positive. Absent, nothing is reserved and
 nothing is checked. The muscadet translator declares `1e30`, the
-stand-in it writes, on every model with a continuous network. A document
+stand-in it writes, on every model with a continuous network, and a model
+expanded from a [component type library](library-format.md#unbounded-rate-of-a-fragment)
+carries the magnitude its fragments declare. A document
 carrying the field declares the `unbounded_rate` feature:
 
 ```json

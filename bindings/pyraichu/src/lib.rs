@@ -450,8 +450,9 @@ fn standard_library_json() -> PyResult<String> {
     Ok(library::document::library_document(&std).to_string())
 }
 
-/// A library shipped with the engine, by name, as a library document;
-/// `ModelError` naming the embedded libraries for an unknown name.
+/// A library shipped with the engine, by name, as a library document.
+/// The engine ships `std` alone: `ModelError` naming the embedded
+/// libraries for any other name.
 #[pyfunction]
 fn embedded_library_json(name: &str) -> PyResult<String> {
     use raichu::raichu_library as library;

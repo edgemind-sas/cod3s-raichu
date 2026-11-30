@@ -2,6 +2,8 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+mod support;
+
 use raichu_core::{CompiledModel, Engine, EngineConfig};
 use raichu_expr::Value as V;
 use raichu_library::{expand, parse_library, parse_study, parse_system, Library};
@@ -11,10 +13,11 @@ use serde_json::{json, Value};
 fn library() -> Library {
     parse_library(
         &json!({"raichu_library": {"format": 1}, "library": {
-            "name": "pumps", "version": "1.0.0", "imports": ["std"],
+            "name": "pumps", "version": "1.0.0",
+            "fragments": support::signal_fragments(),
             "types": [
                 {"name": "Pump",
-                 "uses": [{"fragment": "std.bool_source_out", "with": {"name": "water"}}],
+                 "uses": [{"fragment": "signal_out", "with": {"name": "water"}}],
                  "modes": [
                     {"name": "fail", "nature": "failure", "effects": [{"attribute": "water_fed_available_out", "value": false}]},
                     {"name": "stuck", "nature": "failure", "effects": [{"attribute": "water_fed_available_out", "value": false}],

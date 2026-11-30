@@ -4,6 +4,8 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+mod support;
+
 use raichu_core::{CompiledModel, Engine, EngineConfig};
 use raichu_expr::Value as V;
 use raichu_library::{expand, parse_library, parse_study, parse_system, ExpandError, Library};
@@ -29,10 +31,11 @@ fn library(extra_modes: Value) -> Library {
     modes.extend(extra_modes.as_array().cloned().unwrap_or_default());
     parse_library(
         &json!({"raichu_library": {"format": 1}, "library": {
-            "name": "rails", "version": "1.0.0", "imports": ["std"],
+            "name": "rails", "version": "1.0.0",
+            "fragments": support::signal_fragments(),
             "types": [{
                 "name": "Rail",
-                "uses": [{"fragment": "std.bool_source_out", "with": {"name": "detected", "fed_available_init": false}}],
+                "uses": [{"fragment": "signal_out", "with": {"name": "detected", "available": false}}],
                 "body": {"attributes": [{"name": "note", "kind": "bool", "init": {"kind": "bool", "value": false}}]},
                 "modes": modes
             }]

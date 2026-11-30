@@ -6,7 +6,6 @@ use crate::error::{pointer_index, pointer_key, DocumentKind, ExpandError};
 use crate::instantiate::{instantiate, ExpandedInstance, LibrarySet};
 use crate::names::split_public;
 use crate::provenance::{Origin, Provenance};
-use crate::std_library::{CONTINUOUS_FLOW_FRAGMENTS, STD_UNBOUNDED_RATE};
 use crate::strict::typed;
 use raichu_expr::{AttrRef, PortRef};
 use raichu_model::{
@@ -43,6 +42,9 @@ pub fn expand(
     study: Option<&StudyDocument>,
 ) -> Result<Expansion, ExpandError> {
     let libraries = &crate::std_library::with_embedded(libraries)?;
+    for library in libraries {
+        crate::document::check_unbounded_rates(library)?;
+    }
     let set = LibrarySet { libraries };
     let library = bind_library(libraries, system)?;
     for import in &library.imports {
@@ -102,6 +104,10 @@ pub fn expand(
         instances.push(instantiate(&set, library, type_index, instance, &pointer)?);
     }
 
+    let unbounded: Vec<(String, f64)> = instances
+        .iter()
+        .flat_map(|instance| instance.unbounded.iter().cloned())
+        .collect();
     let mut provenance = Provenance::default();
     let connections = connect(system, &instances, &mut provenance)?;
     let mut indicators = Vec::new();
@@ -178,7 +184,7 @@ pub fn expand(
     // effect steps at a shared date, as PyCATSHOO's mode components after
     // the targets carrying their mirrors.
     expansion.model.components.extend(groups);
-    expansion.model.unbounded_rate = unbounded_rate(system, &expansion.provenance)?;
+    expansion.model.unbounded_rate = unbounded_rate(system, &unbounded)?;
     expansion.analyses = study.and_then(|s| s.analyses.clone());
     if let Some(quantification) = study.and_then(|s| s.quantification.as_ref()) {
         check_quantification(quantification, &expansion.model)?;
@@ -242,7 +248,7 @@ fn ring_hint(model: &Model, component: &str, attribute: &str) -> String {
     let mut hint = format!(". The cycle runs through instances {}", named.join(", "));
     if !rule_sets.is_empty() {
         hint.push_str(&format!(
-            ", and through rule {} {}: a recirculation ring through a volume is torn by listing, in the `torn` parameter of `muscadet.rule_set`, the output a rule set feeds back into the volume",
+            ", and through rule {} {}: a recirculation ring through a volume is torn by listing, in the `torn` parameter of the rule set, the output a rule set feeds back into the volume",
             if rule_sets.len() > 1 { "sets" } else { "set" },
             rule_sets.join(", ")
         ));
@@ -340,39 +346,58 @@ fn check_quantification(quantification: &Quantification, model: &Model) -> Resul
 
 /// The `unbounded_rate` of the expanded model.
 ///
-/// An instance applying a continuous flow fragment of `muscadet` (directly
-/// or through its `std` forwarding name) makes the model a continuous
-/// network, which carries the magnitude those fragments write for
-/// "unbounded" ([`STD_UNBOUNDED_RATE`]), as the muscadet plugin
-/// declares it on every system with a continuous flow: without it the
-/// engine would integrate that magnitude as a rate instead of refusing it
-/// by name. Such a system may state only that magnitude; another system
-/// declares the one it states, or none.
+/// A fragment may declare the magnitude it writes for "unbounded"
+/// ([`crate::Fragment::unbounded_rate`]). A system with an instance that
+/// applies such a fragment (`applied`: qualified name and magnitude, one
+/// entry per application) carries that magnitude: without it the engine
+/// would integrate the stand-in as a rate instead of refusing it by name.
+/// Such a system may state only that magnitude, and the fragments it
+/// applies must agree on it; a system applying none declares the one it
+/// states, or none.
 fn unbounded_rate(
     system: &SystemModel,
-    provenance: &Provenance,
+    applied: &[(String, f64)],
 ) -> Result<Option<f64>, ExpandError> {
-    let continuous = provenance.elements.values().any(|origin| {
-        origin
-            .fragment
-            .as_deref()
-            .is_some_and(|f| CONTINUOUS_FLOW_FRAGMENTS.contains(&f))
-    });
-    match (continuous, system.unbounded_rate) {
-        (false, stated) => Ok(stated),
-        (true, None) => Ok(Some(STD_UNBOUNDED_RATE)),
-        #[allow(clippy::float_cmp)] // the same constant, not a computed value
-        (true, Some(stated)) if stated == STD_UNBOUNDED_RATE => Ok(Some(stated)),
-        (true, Some(stated)) => Err(ExpandError::new(
+    let Some((first, declared)) = applied.first() else {
+        return Ok(system.unbounded_rate);
+    };
+    #[allow(clippy::float_cmp)] // declared constants, not computed values
+    if let Some((other, magnitude)) = applied.iter().find(|(_, m)| m != declared) {
+        return Err(ExpandError::new(
             DocumentKind::System,
-            "/system/unbounded_rate",
+            "/system/instances",
             format!(
-                "system `{}` states unbounded_rate {stated:e}, but it applies the muscadet \
-                 continuous flow fragments, whose unbounded magnitude is {STD_UNBOUNDED_RATE:e}: \
-                 state that one or none",
+                "system `{}` applies fragment `{first}`, whose unbounded magnitude is \
+                 {declared:e}, and fragment `{other}`, whose unbounded magnitude is \
+                 {magnitude:e}: a model declares one unbounded rate",
                 system.name
             ),
-        )),
+        ));
+    }
+    match system.unbounded_rate {
+        #[allow(clippy::float_cmp)] // the same constant, not a computed value
+        Some(stated) if stated != *declared => {
+            let mut names: Vec<&str> = applied.iter().map(|(name, _)| name.as_str()).collect();
+            names.sort_unstable();
+            names.dedup();
+            let named: Vec<String> = names.iter().map(|name| format!("`{name}`")).collect();
+            Err(ExpandError::new(
+                DocumentKind::System,
+                "/system/unbounded_rate",
+                format!(
+                    "system `{}` states unbounded_rate {stated:e}, but it applies {} {}, \
+                     whose unbounded magnitude is {declared:e}: state that one or none",
+                    system.name,
+                    if named.len() > 1 {
+                        "fragments"
+                    } else {
+                        "fragment"
+                    },
+                    named.join(", ")
+                ),
+            ))
+        }
+        _ => Ok(Some(*declared)),
     }
 }
 

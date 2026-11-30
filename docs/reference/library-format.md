@@ -47,9 +47,9 @@ reserved for the templating grammar.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `name` | string | library name; it prefixes its fragments when another library imports them (`muscadet.bool_flow_in`) |
+| `name` | string | library name; it prefixes its fragments when another library imports them (`std.state_out`) |
 | `version` | string | matched exactly by the systems that use the library |
-| `imports` | list of strings | libraries whose fragments this one applies (`["muscadet", "std"]`) |
+| `imports` | list of strings | libraries whose fragments this one applies (`["std"]`) |
 | `fragments` | list | named, parameterised pieces of behaviour |
 | `types` | list | component types |
 
@@ -59,10 +59,11 @@ reserved for the templating grammar.
 |---|---|---|
 | `name` | both | unique in the library |
 | `parameters` | both | declared parameters (below) |
-| `uses` | both | fragment applications: `{"fragment": "muscadet.bool_flow_in", "with": {"name": "power"}}` |
+| `uses` | both | fragment applications: `{"fragment": "std.bool_not", "with": {"of": "power"}}` |
 | `body` | both | core constructs, templated: `attributes`, `ports`, `interfaces`, `automata`, `propagations`, `equations`, `allocations`, in the shapes of the model schema |
 | `targetable` | both | attributes a mode may target, each with its combination rule |
 | `modes` | type | the mode catalogue |
+| `unbounded_rate` | fragment | the magnitude the fragment writes for "unbounded", finite and positive, optional ([below](#unbounded-rate-of-a-fragment)) |
 
 A type's component is the union of its own body and the bodies of every
 fragment it applies (fragments may apply fragments). A name two of them
@@ -167,151 +168,77 @@ the attribute's kind, an effect value the rule cannot hold (`true` under
 targeted attribute is written by its modes only. Effects are released on
 repair.
 
-## The embedded libraries
+## The embedded library
 
-Two libraries are written in this format and shipped with the engine:
-`muscadet`, the fragments that reproduce the muscadet knowledge base, and
-`std`, the generic fragments. Their version is the engine's, and the
-expanded model records the version of each embedded library it drew on. A
-library imports them with `"imports": ["muscadet", "std"]`, or only the one
-it applies.
+The engine ships one library, `std`: generic fragments written in this
+format. Its version is the engine's, and the expanded model records that
+version when the library it expands reaches `std` through its imports. A
+library imports it with `"imports": ["std"]`; `std` itself imports nothing.
 
-They form the engine's registry of embedded libraries
-(`pyraichu.embedded_library(name)`). An embedded library is imported, never
-supplied: a library imported by another one comes with it (a library
-importing only a library that imports `std` gets `std`), a supplied library
-named after an embedded one is refused unless it is that very library, and
-libraries importing each other in a cycle are refused. `muscadet` imports no
-library.
+`std` is the whole of the engine's registry of embedded libraries
+(`pyraichu.embedded_library("std")`, or `pyraichu.standard_library()`). An
+embedded library is imported, never supplied: it comes with the library
+that imports it (a library importing only a library that imports `std`
+gets `std`), and a supplied library named `std` is refused unless it is
+that very library.
 
-The fragments of `muscadet` were part of `std` until 0.126.0. `std` keeps
-each of their names as a forwarding fragment, with the same parameters,
-that applies its `muscadet` counterpart unchanged: a library written against
-`std.bool_flow_in` expands to the same model as one applying
-`muscadet.bool_flow_in`, except that its model also records `std` among the
-embedded libraries it drew on. The provenance of an element names the
-fragment that declared it, `muscadet.bool_flow_in` in both cases. The
-forwarding names are withdrawn at the next major release.
+Every other library is supplied by its owner, beside the library the
+system binds: a library of fragments shared by several type libraries (the
+flows, logic gates, volumes and rule sets of muscadet, which the muscadet
+project carries and supplies) is an ordinary library document, handed to
+`expand_documents`, `load_system` and `check_library` in their `libraries`
+argument. No name but `std` is reserved: a library may be called
+`muscadet`, at whatever version its owner gives it, and it conditions
+nothing in the engine. An import of a library that is neither supplied nor
+embedded is refused, naming the importing library and the missing one, and
+libraries importing each other in a cycle are refused.
 
-### `muscadet`
-
-| Fragment | Parameters | Builds |
-|---|---|---|
-| `bool_flow_in` | `name`, `logic` (`and`, `or`, `k`), `k`, `default` | in port `<name>_in`, attribute `<name>_fed_in` true while the connected sources feed it under `logic`; an input nothing feeds reads `default` |
-| `bool_flow_out` | `name`, `prod_cond`, `fed_available_init`, `negate` | out port `<name>_out` exporting `<name>_fed_out`, true while the production condition holds and `<name>_fed_available_out` is true; with `negate`, the negation of that delivery |
-| `bool_source_out` | `name`, `prod_init`, `fed_available_init`, `negate` | the same output with no production condition: a constant source, or a dormant function when `prod_init` is false |
-| `bool_flow_out_tempo` | `name`, `prod_cond`, `conditioned`, `prod_init`, `fed_available_init`, `init_enable`, `enable_law` (`delay`, `exp`, `uniform`, `never`), `enable_value`, `enable_low`, `enable_high`, `disable_law`, `disable_value`, `disable_low`, `disable_high` | a temporised output (muscadet `FlowOutTempo`): `<name>_fed_out` is true while the automaton `<name>_tempo` is `enabled` and `<name>_fed_available_out` holds; the transitions `<name>_enable` and `<name>_disable` wait on their law once the production condition holds or fails, and restart when it changes again first. `*_value` is the delay (`delay`) or the rate (`exp`); a `uniform` wait is drawn in [`*_low`, `*_high`]. `conditioned: false` leaves `<name>_prod_available` at `prod_init` |
-| `bool_flow_out_trigger` | `name`, `prod_cond`, `conditioned`, `prod_init`, `fed_available_init`, `logic` (`and`, `or`, `k`), `k`, `time_up`, `time_down`, `armed` | a triggered output (muscadet `FlowOutOnTrigger`): `<name>_fed_out` is true while the automaton `<name>_trigger` is `up`, the production holds and `<name>_fed_available_out` holds. The trigger inhibits: `<name>_trigger_up` waits `time_up` once the aggregate over the in port `<name>_trigger_in` is false, `<name>_trigger_down` waits `time_down` once it is true (`and` over an unconnected port is false). `armed: true` starts the automaton `up`, which the declaration route does when nothing feeds the trigger and `time_up` is zero |
-| `logic_gate` | `name`, `logic`, `k`, `default` | a boolean input re-exported on the out port `<name>_out` |
-
-The continuous fragments build a conservative flow network out of
-component-local declarations: each output publishes, on every connection,
-what it can deliver and what it hands over, each input publishes what it
-asks and the share it accepts, and a distribution operator splits the
-output over the claims ([port equations](model-schema.md#port-equation)
-write the per-connection quantities). They are the shapes of the muscadet
-plugin's continuous objects, and each is characterised against it.
-
-| Fragment | Parameters | Builds |
-|---|---|---|
-| `continuous_flow_out` | `name`, `available` (`capability`, `produced`, `pooled`, `mixture`), `allocation` (`proportional`, `shares`), `shares`, `held`, `empty_automaton` | out port `<name>_out` with its channels, the totals `<name>_demand_out` and `<name>_fed_out`, the claims (each consumer's demand as declared) and the distribution operator `<name>_alloc`; `held` makes a volume that has run out pass on what arrives; `pooled` serves the pooled draw of a mixed volume (`volume_pooled_flow`) and sets the channel `pooled` to 1 on every connection; `mixture` serves that draw to mixture groups and scales each claim to what the volume delivers; both publish `<name>_composition_out` on the channel `composition` and `<name>_capability_in` on the channel `transit` |
-| `continuous_flow_in` | `name`, `demand` | in port `<name>_in`, `<name>_capability_in`, `<name>_fed_in`, `<name>_consumed_in` (0 unless a rule consuming the input writes it), and the demand and shares it publishes |
-| `surplus_release` | `name`, `consumed` | the input hands back, pro rata of offers, what two suppliers or more offer beyond its demand, a supplier that has run out being accepted first; fed by a pooled draw (channel `pooled`), it releases with a single supplier too, against what the rule consumes at its draw (`<name>_consumed_in`). With `consumed`, it always releases against `<name>_consumed_in`, whatever the number of its suppliers: a recipe limited by another input consumes less of this one than it asked for, and the rest goes back. The muscadet conversion sets it on every wired rule input no volume holds |
-| `continuous_source` | `name`, `rate`, `profiled` | the capability of a source output, times `<name>_out_profile` when profiled |
-| `continuous_sink` | `name`, `demand`, `profiled` | the demand of a consumer input, times `<name>_in_profile` when profiled |
-| `rate_publisher` | `name`, `of` (`capability`, `delivered`), `side` (`in`, `out`) | out port `<name>_rate_out` exporting `<name>_rate`: the capability of an output, or what a flow delivers, an input (`side: in`) or an output (`side: out`) |
-| `pass_through` | `name` | the flow crosses the component unchanged: the input asks what the output is asked, the output can deliver what could arrive and hands on what did arrive (`<name>_produced_out`, so the output is `available: produced`) |
-| `volume_flow` | `volume`, `flow`, `capacity`, `content_init`, `demand`, `fill_rate`, `fill_unbounded`, `outlet`, `side` (`out`, `in`), `empty_automaton`, `transmits` | one flow held in a volume: its content (an ODE), its fill fraction, and the demand of the input; with `fill_unbounded` the volume claims without bound while it is not full (JSON has no infinity, so a flag rather than a rate); with side `in` the volume sits upstream of a rule that draws from it (`rule_consumes` with `from_volume`), serving what the rule needs while the flow is stocked and what arrives once `empty_automaton` is `empty`; with `transmits` (side `out`) the volume has a through-path, and the input also asks what the volume's consumers ask |
-| `volume_outlet` | `volume`, `flow`, `rate`, `empty_automaton`, `transmits` | the capability of an output leaving a volume, bounded by what arrives while it is empty; with `transmits` and a `rate` of 0 the volume replaces the output's rate instead of being capped by it; a declared rate still caps it |
-| `volume_stock` | `volume`, `flow`, `capacity`, `initial` | automaton `<volume>_stock_<flow>` (`empty`, `stocked`) for one flow of a multi-flow volume |
-| `volume_total` | `volume`, `flows`, `capacity`, `initial`, `ratio_flows` | total content and fill, the bounds automaton `<volume>_bounds` (`empty`, `partial`, `full`), and each listed flow's share |
-| `volume_pooled` | `volume`, `flows` | `<volume>_beyond`, what the consumers of a volume holding several flows downstream of the transfer ask of it beyond what transits it, summed over the held flows |
-| `volume_pooled_flow` | `volume`, `flow`, `drawn` | `<flow>_pooled_out`: while the flow is stocked, what transits it plus its share of the excess in proportion to its raw content (`ratio_flows`), never more than the output's capability; once it has run out, the capability; with `drawn`, what the mixture groups ask of the output, never more than its capability. It also writes `<flow>_composition_out`, the flow's share of the raw content |
-| `mixture_in` | `name`, `flows`, `flow_rate`, `run` | `<name>_flow_rate` (a failure mode clamps it by name) and, for each input of `flows`, its demand: the rate, 0 when negative, times the composition its supplier publishes; with `run`, only while the automaton `<name>_run`, written in the type body, is in `running` |
-| `rule_set` | `name`, `active`, `idle`, `consumes`, `from_volume`, `produces`, `torn`, `cascaded`, `capped`, `conditions`, `threshold` (`none`, `band`), `threshold_flow`, `activate`, `release`, `always_on` | automaton `<name>_mode` running the producing rule while its boolean inputs are fed (and its band holds), the three scales `<name>_capability_scale`, `<name>_scale`, `<name>_draw_scale`, and one `<name>_claim_scale_<flow>` per consumed input: what the outputs are asked, bounded by what the other inputs could sustain and not by the input's own supplier (the nominal scale of 1 for both when the set names no output, nothing reading what it produces; the capability scale when its every named output is torn); `from_volume` lists the flows drawn from a volume upstream; `cascaded` lists the shared outputs bounded by what the sets declared before it leave; `torn` lists produced outputs whose demand does not bound the scale; with `always_on`, one rule and no automaton |
-| `rule_consumes` | `rule_set`, `active`, `flow`, `rate`, `from_volume`, `always_on` | the demand of a consumed input, at `<rule_set>_claim_scale_<flow>`, and `<flow>_consumed_in`, what the rule consumes at its draw; with `from_volume`, the need and draw a volume upstream serves |
-| `rule_produces` | `rule_set`, `active`, `flow`, `rate`, `capped`, `max_rate`, `tapped`, `always_on`, `shared`, `expected` | the capability and production of an output; with `shared`, the set's contributions `<rule_set>_<flow>_capability`, `_production` and `_served` instead, `_served` taken at the expected scale with `expected` |
-| `rule_expected` | `rule_set`, `active`, `flows`, `always_on` | `<rule_set>_expected_scale`: the scale, bounded on each input of `flows` (fed by one pooled output) by what the mixed volume will hand it, what transits the volume plus the excess of the need over that transit in proportion to the flow's share of the content |
-| `shared_output` | `flow`, `producers` | the capability and production of an output two rule sets or more produce, the sums of their contributions |
-| `rule_cascade` | `rule_set`, `flow`, `before` | `<rule_set>_<flow>_left`, the output's demand less what the sets declared before it are expected to make, never below zero |
-| `tap` | `flow`, `outlets` | leaks taken from an output into the outlets, each the fraction `<outlet>_pct`, targetable with `max` |
+Until 0.148.0 the engine also embedded a library named `muscadet`, and
+`std` kept a forwarding fragment for each of its names. Both left the
+engine in 0.149.0: a library applying `std.bool_flow_in` or another
+forwarding name now imports the library its owner supplies and applies
+that library's fragment.
 
 ### `std`
 
 | Fragment | Parameters | Builds |
 |---|---|---|
 | `state_out` | `name`, `automaton`, `states`, `init` | whether `automaton` is in one of `states`, as the boolean `<name>` on the out port `<name>_out`: how a neighbour reads a state (`any`, `all`, or `sum` to count) |
-| `bool_not` | `of`, `init` | the attribute `<of>_not`, the negation of the boolean attribute `<of>` of the instance: how a production condition, which reads attributes only, reads a flow being absent (`[["ctrl_fed_in_not"]]`) |
+| `bool_not` | `of`, `init` | the attribute `<of>_not`, the negation of the boolean attribute `<of>` of the instance: how a condition that reads attributes only reads `<of>` being false |
 | `time_profile` | `target`, `shape` (`sine`, `piecewise_linear`), `amplitude`, `phase_shift`, `period`, `offset`, `points`, `value_min`, `value_max`, `noise` (`none`, `smooth`), `noise_amplitude`, `noise_time_scale`, `noise_key`, `initial` | a time profile written into `target`: `max(value_min, min(base(t) + noise(t), value_max))`, the base a sine (`amplitude sin(2 pi (t - phase_shift) / period) + offset`) or a periodic [piecewise-linear shape](model-schema.md#time-signals) through `points`, the noise a [smoothed Gaussian noise](model-schema.md#time-signals) keyed by `noise_key`; `value_max` defaults to no ceiling |
 | `aggregate_measure` | `name`, `agg` (`sum`, `mean`, `median`), `initial` | attribute `<name>`, the values connected to the in port `<name>_in` reduced by `agg` (the median of an even count is the mean of the two central values) |
 | `threshold_compare` | `name`, `input`, `operator`, `threshold` | boolean output `<name>` true while `input` compares to the threshold |
 | `threshold_band` | `name`, `input`, `direction` (`below`, `above`), `activate`, `release` | boolean output `<name>` with a hysteresis band |
 | `republish` | `name`, `input`, `gain`, `initial` | value output `<name>_level` on the out port `<name>_level_out`: `input` times `<name>_level_gain`, or `<name>_forced_value` times the gain while `<name>_forced` holds |
 
-A volume holding several flows downstream of the transfer serves them as a
-mixture, as the muscadet plugin does: it pools what its consumers ask
-beyond what transits it and hands each held flow a share of that excess in
-proportion to its raw content. A type writes it with `volume_total`
-(listing every held flow in `ratio_flows`), one `volume_stock`, one
-`volume_outlet` and one `volume_pooled_flow` per held flow, `volume_pooled`,
-and each output `available: pooled`. A rule fed by such a volume runs at
-the draw its scarcest arrival allows, and `surplus_release` on its input
-hands the rest back to the volume. That release is required on every rule
-input a pooled output feeds: without it the input keeps the whole offer
-and the volume drains for nothing. When such a rule set produces an output another rule set produces after it, the later one is asked what the earlier one will make: `rule_expected` on the earlier set and `expected` on its shared `rule_produces`.
+### Unbounded rate of a fragment
 
-A machine drawing a mixture (a ventilation extractor, a pump on a line
-carrying a mixture) moves one volume per unit of time of whatever the
-volume it draws holds. A type writes the machine with one
-`continuous_flow_in` per drawn flow and `mixture_in`. The volume it draws
-writes each held flow as above, with `drawn` on `volume_pooled_flow` and
-each output `available: mixture`. Several groups on one volume are served
-pro rata of their composed requests. The plugin refuses arrangements the
-expander does not check, so a library keeps clear of them: a group input
-fed by anything but one connection from an output `available: mixture`
-(such an input asks nothing, or twice its share), a group leaving out a
-constituent of the volume it draws, a volume drawn by groups that also
-serves another consumer, a volume drawn by several groups whose outputs
-allocate other than proportionally, a fed volume drawn at a zero fill rate,
-`surplus_release` on a group input, and a rule consuming a flow its group
-draws (the last one is refused anyway, as two equations writing the
-input's demand). A volume written `drawn` serves its outputs as groups ask,
-so it is drawn by groups only. Volume
-weights have no fragment: the composition is the raw share of the content.
+A fragment that writes a stand-in for "unbounded" (the ceiling of a
+capacity nobody set, a demand nobody bounded) declares that magnitude in
+its `unbounded_rate`:
 
-A fan drawing air out of a room and blowing it back closes a ring of
-instantaneous values through the room: the fan's rule is bounded by the
-demand on its return output, which carries the fan's own demand for room
-air through the room's transit. The ring is torn at the return output:
-list it in the `torn` parameter of the rule set making it, and the rule is
-no longer bounded there, the room absorbing what the two ends momentarily
-disagree on. The muscadet plugin tears the same edge on its own; a library
-tears it by hand, and the expander searches no ring. Left untorn, the
-model is refused: the refusal names the instances and the rule sets the
-cycle runs through, and the `torn` parameter. A tear is the author's
-statement: an output torn off any ring is accepted, and only that output
-stops bounding its rule.
+```json
+{"name": "tank", "unbounded_rate": 1e30, "body": {"...": "..."}}
+```
 
-The tear conserves matter when the volume absorbs the disagreement: the
-torn output feeds the volume and nothing else, the volume hands the same
-flow straight back, every rule making the torn output draws at least as
-much of it as it makes, and makes something else a consumer reads. The
-plugin tears a ring only then; a library keeps to the same shape.
+A system with an instance that applies the fragment, directly or through
+another fragment, declares the magnitude as the expanded model's
+[unbounded rate](model-schema.md#unbounded-rate): the engine then refuses
+by name any integrated rate reaching it, instead of integrating the
+stand-in. The rule reads the declaration, never the fragment's or the
+library's name. The magnitude is finite and positive, and a library
+declaring another value is refused when it is read. The fragments a
+system applies must agree: two of them declaring different magnitudes are
+refused, naming both fragments and both magnitudes.
 
-A volume with a through-path (`transmits` on `volume_flow` and
-`volume_outlet`) passes on what crosses it and carries its consumers'
-demand upstream. The two routes order the cycle that demand closes
-differently, so they agree to the integrator's accuracy rather than to the
-last bit.
+### Nonlinear cycles
 
-The production condition `prod_cond` is a disjunction of conjunctions,
-stated explicitly: a list of groups, each a list of attribute names of the
-instance; the output is produced while every attribute of at least one
-group is true (`[["a_fed_in", "b_fed_in"], ["c_fed_in"]]` reads
-`(a and b) or c`). `<name>_fed_available_out` is targetable with `any_cuts`
-when it starts true and `any_activates` when it starts false; the
-production of a `bool_source_out` is targetable the same way, which is how
-a compromise mode starts a dormant service function.
+A cycle of instantaneous values that no linear solve can carry is refused
+by the core. The expander adds the instances the cycle runs through and,
+when a step named as a rule set's scale (`<set>_scale`) sits on it, the
+`torn` parameter of that rule set, which is how a library of rule sets
+lets its author tear a recirculation ring. The expander searches no ring
+itself: it reads back the cycle the core refused.
 
 ## System
 
@@ -336,15 +263,12 @@ against the system file's directory (the working directory for a system
 given as a string or a dictionary), and loading a system that declares an
 FMU unit needs `allow_fmu_import=True`, as a flat model does.
 
-A system with an instance applying `muscadet.continuous_flow_out`,
-`muscadet.continuous_flow_in` or `muscadet.volume_flow` (or their `std`
-forwarding names) is a continuous network, and its model declares
-`unbounded_rate` at 1e30, the magnitude the embedded volume fragments write for a
-ceiling nobody set (a volume's `serve_rate`), as the muscadet plugin does on
-every system with a continuous flow. The engine then refuses by name any
-integrated rate reaching it, instead of draining a stock at that magnitude.
-Such a system may state `unbounded_rate` only at that value; any other
-system declares none unless it states one.
+A system with an instance applying a fragment that declares an
+[`unbounded_rate`](#unbounded-rate-of-a-fragment) gets that magnitude as
+its model's `unbounded_rate` without stating it. Such a system may state
+`unbounded_rate` only at that value (another one is refused, naming the
+fragments that declare the magnitude); any other system declares none
+unless it states one.
 
 ## Study
 
@@ -491,7 +415,7 @@ rather than part of the model.
 | `targets` | the system's or the study's `targets`, and feared events with `target: true` |
 | `programs` | the system's `programs`, in the core form |
 | `fmu_units` | the system's `fmu_units`, in the core form (loading needs `allow_fmu_import`) |
-| `unbounded_rate` | declared by the expander on a continuous network; the system's `unbounded_rate` otherwise |
+| `unbounded_rate` | the magnitude declared by the fragments the system applies, when one does; the system's `unbounded_rate` otherwise |
 | `evaluation_order` | derived by the expander from what each step reads; not written (see below) |
 | `attributes`, `ports`, `interfaces`, `automata`, `propagations`, `equations`, `allocations` | a type's `body`, verbatim, or the fragments it applies; references to the instance itself are written `$self` |
 | transition laws (`delay`, `exp`, `weibull`, `lognormal`, `gamma`, `uniform`, `normal`, `empirical`, `inst`, `boundary`) | written on a transition of a type body, or taken from a `law` parameter with `$law`; in a study, the laws of catalogued modes, common-cause orders and feared-event confirmation times |
