@@ -17,7 +17,8 @@ import math
 
 import pyraichu
 import pytest
-from pyraichu.plugins import expand_model
+
+from native_modes import failure_mode, reliability_model
 
 RATE_A = 0.1
 RATE_B = 0.03
@@ -25,72 +26,30 @@ REPAIR = 0.5
 HORIZON = 10.0
 
 
-def _objfm(name, target, rate, repair):
-    return {
-        "type": "ObjFM",
-        "name": name,
-        "targets": [target],
-        "failure": [{"law": "exp", "rate": rate}],
-        "repair": [repair],
-        "failure_effects": {"flow": False},
-    }
-
-
 def _pair(repair_a=None, repair_b=None, rate_a=None, rate_b=None, repair=None):
-    """Two components A and B, one ObjFM each, feared event: both down.
-    The rates default to the module constants."""
+    """Two components A and B, one failure mode each, feared event: both
+    down. The rates default to the module constants."""
     exp_repair = {"law": "exp", "rate": REPAIR if repair is None else repair}
-    return {
-        "name": "pair",
-        "plugins": {
-            "muscadet": {
-                "objects": [
-                    _objfm("fa", "A", RATE_A if rate_a is None else rate_a, repair_a or exp_repair),
-                    _objfm("fb", "B", RATE_B if rate_b is None else rate_b, repair_b or exp_repair),
-                    {
-                        "type": "ObjEvent",
-                        "name": "system_down",
-                        "target": True,
-                        "cond": [
-                            [
-                                {
-                                    "obj": "A",
-                                    "attr": "flow",
-                                    "ope": "==",
-                                    "value": False,
-                                },
-                                {
-                                    "obj": "B",
-                                    "attr": "flow",
-                                    "ope": "==",
-                                    "value": False,
-                                },
-                            ]
-                        ],
-                    },
-                ]
-            }
-        },
-        "components": [
-            {
-                "name": n,
-                "attributes": [
-                    {
-                        "name": "flow",
-                        "kind": "bool",
-                        "init": {"kind": "bool", "value": True},
-                    }
-                ],
-            }
-            for n in ("A", "B")
+    return reliability_model(
+        "pair",
+        ["A", "B"],
+        [
+            failure_mode(
+                "fa", "A", {"law": "exp", "rate": RATE_A if rate_a is None else rate_a}, repair_a or exp_repair
+            ),
+            failure_mode(
+                "fb", "B", {"law": "exp", "rate": RATE_B if rate_b is None else rate_b}, repair_b or exp_repair
+            ),
         ],
-    }
+        "system_down",
+        [["A", "B"]],
+    )
 
 
 def _non_repairable():
     """The pair with its repair edges removed: two independent
     non-repairable exponential components, whose closed forms are known."""
-    body = expand_model(_pair())
+    body = _pair()
     for component in body["components"]:
         for automaton in component.get("automata", []):
             automaton["transitions"] = [
@@ -225,13 +184,11 @@ def test_a_deep_exploration_result_stays_small():
     every sequence, so its size grew with the square of the depth (67 MB
     of JSON here). With the step table it is a few megabytes."""
     model = pyraichu.load_model(
-        expand_model(
-            _pair(
-                repair_b={"law": "exp", "rate": 1e-12},
-                rate_a=1.0,
-                rate_b=1e-6,
-                repair=1.0,
-            )
+        _pair(
+            repair_b={"law": "exp", "rate": 1e-12},
+            rate_a=1.0,
+            rate_b=1e-6,
+            repair=1.0,
         )
     )
     result = pyraichu.explore(model, "system_down", 1000.0, min_probability=1e-12)

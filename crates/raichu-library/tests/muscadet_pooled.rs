@@ -1,8 +1,8 @@
 //! Pooled serving out of a mixed volume (`volume_pooled`,
 //! `volume_pooled_flow`, `continuous_flow_out` with `available: pooled`).
 //!
-//! Its agreement with the muscadet plugin is characterised in the Python
-//! unit suite (`test_library_std_continuous.py`, the `pooled_*` benches);
+//! Its agreement with the muscadet translator is characterised in muscadet's
+//! suite (`test_library_std_continuous.py`, the `pooled_*` benches);
 //! this file pins the closed form the fragments write, with no plugin.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]

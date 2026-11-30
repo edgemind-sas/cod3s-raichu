@@ -2296,7 +2296,7 @@ def unfed_triggers(model: Model) -> list[dict]:
     is elsewhere and not nothing once it is pinned there.
 
     How far it reaches is decided by whoever writes the guards and the
-    definitions behind them. On :mod:`pyraichu.muscadet`, two
+    definitions behind them. On :mod:`muscadet.engines.raichu`, two
     constructors put a port within reach: ``add_flow_out_on_trigger``,
     inside the guard, and ``add_rule_set`` on a **continuous** condition,
     through the equation of the input it thresholds. The same rule set on
@@ -2306,7 +2306,7 @@ def unfed_triggers(model: Model) -> list[dict]:
     Out of reach, and with nothing there to report. A boolean in-flow
     answers for its own emptiness: muscadet gives it a declared
     out-of-connection value (``var_in_default``, false unless stated) and
-    :mod:`pyraichu.muscadet` writes it into the aggregating expression, so
+    :mod:`muscadet.engines.raichu` writes it into the aggregating expression, so
     an in-flow nothing feeds reads **unfed** rather than the vacuous truth
     of ``all``. A mode guarded on it is sealed shut for ever instead of
     armed for ever, the component starves, and a component producing
@@ -2696,17 +2696,3 @@ def interactive(
         operator_control=operator_control,
         deferred_draws=deferred_draws,
     )
-
-
-#: Submodules that moved into :mod:`pyraichu.muscadet` and keep a relay at
-#: their old path for one release. Reading one as an attribute of this
-#: package imports the relay, which warns and returns the moved module.
-_MOVED_SUBMODULES = frozenset({"declare", "muscadet_engine"})
-
-
-def __getattr__(name: str) -> Any:
-    if name in _MOVED_SUBMODULES:
-        import importlib
-
-        return importlib.import_module(f"{__name__}.{name}")
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

@@ -100,9 +100,7 @@ nav:
       - Importance measures: guides/importance-measures.md
       - Fault trees: guides/fault-tree.md
       - Component type libraries: guides/component-libraries.md
-      - muscadet & plugins: guides/muscadet-and-plugins.md
-      - Running a muscadet model: guides/muscadet-engine.md
-      - COD3S-platform studies: guides/platform-import.md
+      - Running a muscadet model: guides/muscadet.md
       - Parallelism: guides/parallelism.md
   - Benchmarks:
       - Cross-validation: benchmarks/cross-validation.md

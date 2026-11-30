@@ -1,0 +1,676 @@
+{
+ "components": [
+  {
+   "attributes": [
+    {
+     "init": {
+      "kind": "bool",
+      "value": false
+     },
+     "kind": "bool",
+     "name": "is_ok_fed_out"
+    },
+    {
+     "init": {
+      "kind": "bool",
+      "value": true
+     },
+     "kind": "bool",
+     "name": "is_ok_fed_available_out"
+    },
+    {
+     "init": {
+      "kind": "bool",
+      "value": true
+     },
+     "kind": "bool",
+     "name": "is_ok_prod_available"
+    }
+   ],
+   "automata": [],
+   "equations": [],
+   "interfaces": [],
+   "name": "S",
+   "ports": [
+    {
+     "attr": "is_ok_fed_out",
+     "dir": "out",
+     "name": "is_ok_out"
+    }
+   ],
+   "propagations": [
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "is_ok_fed_out",
+        "component": "S"
+       },
+       "value": {
+        "args": [
+         {
+          "attr": {
+           "attribute": "is_ok_prod_available",
+           "component": "S"
+          },
+          "op": "attr"
+         },
+         {
+          "attr": {
+           "attribute": "is_ok_fed_available_out",
+           "component": "S"
+          },
+          "op": "attr"
+         }
+        ],
+        "bool_op": "and",
+        "op": "bool"
+       }
+      }
+     ],
+     "name": "update_is_ok_fed_out"
+    }
+   ]
+  },
+  {
+   "attributes": [
+    {
+     "init": {
+      "kind": "bool",
+      "value": false
+     },
+     "kind": "bool",
+     "name": "is_ok_fed_in"
+    }
+   ],
+   "automata": [],
+   "equations": [],
+   "interfaces": [],
+   "name": "T",
+   "ports": [
+    {
+     "dir": "in",
+     "name": "is_ok_in"
+    }
+   ],
+   "propagations": [
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "is_ok_fed_in",
+        "component": "T"
+       },
+       "value": {
+        "agg": "any",
+        "op": "port_agg",
+        "port": {
+         "component": "T",
+         "port": "is_ok_in"
+        }
+       }
+      }
+     ],
+     "name": "update_is_ok_fed_in"
+    }
+   ]
+  },
+  {
+   "attributes": [
+    {
+     "init": {
+      "kind": "bool",
+      "value": false
+     },
+     "kind": "bool",
+     "name": "is_ok_fed_in"
+    },
+    {
+     "init": {
+      "kind": "bool",
+      "value": false
+     },
+     "kind": "bool",
+     "name": "is_ok_fed_out"
+    },
+    {
+     "init": {
+      "kind": "bool",
+      "value": true
+     },
+     "kind": "bool",
+     "name": "is_ok_fed_available_out"
+    },
+    {
+     "init": {
+      "kind": "bool",
+      "value": false
+     },
+     "kind": "bool",
+     "name": "is_ok_prod_available"
+    }
+   ],
+   "automata": [
+    {
+     "init": "ok",
+     "name": "frun",
+     "states": [
+      "ok",
+      "nok"
+     ],
+     "transitions": [
+      {
+       "distrib": "exp",
+       "name": "failure",
+       "rate": 0.001,
+       "source": "ok",
+       "targets": [
+        "nok"
+       ]
+      },
+      {
+       "distrib": "exp",
+       "name": "repair",
+       "rate": 0.1,
+       "source": "nok",
+       "targets": [
+        "ok"
+       ]
+      }
+     ]
+    }
+   ],
+   "equations": [],
+   "interfaces": [],
+   "name": "B1",
+   "ports": [
+    {
+     "dir": "in",
+     "name": "is_ok_in"
+    },
+    {
+     "attr": "is_ok_fed_out",
+     "dir": "out",
+     "name": "is_ok_out"
+    }
+   ],
+   "propagations": [
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "is_ok_fed_in",
+        "component": "B1"
+       },
+       "value": {
+        "agg": "any",
+        "op": "port_agg",
+        "port": {
+         "component": "B1",
+         "port": "is_ok_in"
+        }
+       }
+      }
+     ],
+     "name": "update_is_ok_fed_in"
+    },
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "is_ok_fed_available_out",
+        "component": "B1"
+       },
+       "value": {
+        "op": "state_active",
+        "state": {
+         "automaton": "frun",
+         "component": "B1",
+         "state": "ok"
+        }
+       }
+      }
+     ],
+     "name": "update_is_ok_fed_available_out"
+    },
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "is_ok_prod_available",
+        "component": "B1"
+       },
+       "value": {
+        "attr": {
+         "attribute": "is_ok_fed_in",
+         "component": "B1"
+        },
+        "op": "attr"
+       }
+      }
+     ],
+     "name": "update_is_ok_prod_available"
+    },
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "is_ok_fed_out",
+        "component": "B1"
+       },
+       "value": {
+        "args": [
+         {
+          "attr": {
+           "attribute": "is_ok_prod_available",
+           "component": "B1"
+          },
+          "op": "attr"
+         },
+         {
+          "attr": {
+           "attribute": "is_ok_fed_available_out",
+           "component": "B1"
+          },
+          "op": "attr"
+         }
+        ],
+        "bool_op": "and",
+        "op": "bool"
+       }
+      }
+     ],
+     "name": "update_is_ok_fed_out"
+    }
+   ]
+  },
+  {
+   "attributes": [
+    {
+     "init": {
+      "kind": "bool",
+      "value": false
+     },
+     "kind": "bool",
+     "name": "is_ok_fed_in"
+    },
+    {
+     "init": {
+      "kind": "bool",
+      "value": false
+     },
+     "kind": "bool",
+     "name": "is_ok_fed_out"
+    },
+    {
+     "init": {
+      "kind": "bool",
+      "value": true
+     },
+     "kind": "bool",
+     "name": "is_ok_fed_available_out"
+    },
+    {
+     "init": {
+      "kind": "bool",
+      "value": false
+     },
+     "kind": "bool",
+     "name": "is_ok_prod_available"
+    }
+   ],
+   "automata": [
+    {
+     "init": "ok",
+     "name": "frun",
+     "states": [
+      "ok",
+      "nok"
+     ],
+     "transitions": [
+      {
+       "distrib": "exp",
+       "name": "failure",
+       "rate": 0.002,
+       "source": "ok",
+       "targets": [
+        "nok"
+       ]
+      },
+      {
+       "distrib": "exp",
+       "name": "repair",
+       "rate": 0.1,
+       "source": "nok",
+       "targets": [
+        "ok"
+       ]
+      }
+     ]
+    }
+   ],
+   "equations": [],
+   "interfaces": [],
+   "name": "B2",
+   "ports": [
+    {
+     "dir": "in",
+     "name": "is_ok_in"
+    },
+    {
+     "attr": "is_ok_fed_out",
+     "dir": "out",
+     "name": "is_ok_out"
+    }
+   ],
+   "propagations": [
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "is_ok_fed_in",
+        "component": "B2"
+       },
+       "value": {
+        "agg": "any",
+        "op": "port_agg",
+        "port": {
+         "component": "B2",
+         "port": "is_ok_in"
+        }
+       }
+      }
+     ],
+     "name": "update_is_ok_fed_in"
+    },
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "is_ok_fed_available_out",
+        "component": "B2"
+       },
+       "value": {
+        "op": "state_active",
+        "state": {
+         "automaton": "frun",
+         "component": "B2",
+         "state": "ok"
+        }
+       }
+      }
+     ],
+     "name": "update_is_ok_fed_available_out"
+    },
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "is_ok_prod_available",
+        "component": "B2"
+       },
+       "value": {
+        "attr": {
+         "attribute": "is_ok_fed_in",
+         "component": "B2"
+        },
+        "op": "attr"
+       }
+      }
+     ],
+     "name": "update_is_ok_prod_available"
+    },
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "is_ok_fed_out",
+        "component": "B2"
+       },
+       "value": {
+        "args": [
+         {
+          "attr": {
+           "attribute": "is_ok_prod_available",
+           "component": "B2"
+          },
+          "op": "attr"
+         },
+         {
+          "attr": {
+           "attribute": "is_ok_fed_available_out",
+           "component": "B2"
+          },
+          "op": "attr"
+         }
+        ],
+        "bool_op": "and",
+        "op": "bool"
+       }
+      }
+     ],
+     "name": "update_is_ok_fed_out"
+    }
+   ]
+  },
+  {
+   "attributes": [],
+   "automata": [
+    {
+     "init": "not_occ",
+     "name": "ev",
+     "states": [
+      "not_occ",
+      "occ"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "T_lost",
+       "distrib": "delay",
+       "guard": {
+        "args": [
+         {
+          "args": [
+           {
+            "cmp": "eq",
+            "lhs": {
+             "attr": {
+              "attribute": "is_ok_fed_in",
+              "component": "T"
+             },
+             "op": "attr"
+            },
+            "op": "cmp",
+            "rhs": {
+             "op": "const",
+             "value": {
+              "kind": "bool",
+              "value": false
+             }
+            }
+           }
+          ],
+          "bool_op": "and",
+          "op": "bool"
+         }
+        ],
+        "bool_op": "or",
+        "op": "bool"
+       },
+       "kind": "observation",
+       "monitored": true,
+       "name": "occ",
+       "source": "not_occ",
+       "targets": [
+        "occ"
+       ],
+       "time": 0.0
+      },
+      {
+       "cycle_group": "T_lost",
+       "distrib": "delay",
+       "guard": {
+        "args": [
+         {
+          "args": [
+           {
+            "args": [
+             {
+              "cmp": "eq",
+              "lhs": {
+               "attr": {
+                "attribute": "is_ok_fed_in",
+                "component": "T"
+               },
+               "op": "attr"
+              },
+              "op": "cmp",
+              "rhs": {
+               "op": "const",
+               "value": {
+                "kind": "bool",
+                "value": false
+               }
+              }
+             }
+            ],
+            "bool_op": "and",
+            "op": "bool"
+           }
+          ],
+          "bool_op": "or",
+          "op": "bool"
+         }
+        ],
+        "bool_op": "not",
+        "op": "bool"
+       },
+       "kind": "observation",
+       "monitored": true,
+       "name": "not_occ",
+       "source": "occ",
+       "targets": [
+        "not_occ"
+       ],
+       "time": 0.0
+      }
+     ]
+    }
+   ],
+   "equations": [],
+   "interfaces": [],
+   "name": "T_lost",
+   "ports": [],
+   "propagations": []
+  }
+ ],
+ "connections": [
+  {
+   "from": {
+    "component": "S",
+    "port": "is_ok_out"
+   },
+   "to": {
+    "component": "B1",
+    "port": "is_ok_in"
+   }
+  },
+  {
+   "from": {
+    "component": "S",
+    "port": "is_ok_out"
+   },
+   "to": {
+    "component": "B2",
+    "port": "is_ok_in"
+   }
+  },
+  {
+   "from": {
+    "component": "B1",
+    "port": "is_ok_out"
+   },
+   "to": {
+    "component": "T",
+    "port": "is_ok_in"
+   }
+  },
+  {
+   "from": {
+    "component": "B2",
+    "port": "is_ok_out"
+   },
+   "to": {
+    "component": "T",
+    "port": "is_ok_in"
+   }
+  }
+ ],
+ "generated_indicators": true,
+ "indicators": [
+  {
+   "attr": {
+    "attribute": "is_ok_fed_out",
+    "component": "S"
+   },
+   "name": "S_is_ok_fed_out",
+   "target": "attribute"
+  },
+  {
+   "attr": {
+    "attribute": "is_ok_fed_in",
+    "component": "T"
+   },
+   "name": "T_is_ok_fed_in",
+   "target": "attribute"
+  },
+  {
+   "attr": {
+    "attribute": "is_ok_fed_in",
+    "component": "B1"
+   },
+   "name": "B1_is_ok_fed_in",
+   "target": "attribute"
+  },
+  {
+   "attr": {
+    "attribute": "is_ok_fed_out",
+    "component": "B1"
+   },
+   "name": "B1_is_ok_fed_out",
+   "target": "attribute"
+  },
+  {
+   "attr": {
+    "attribute": "is_ok_fed_in",
+    "component": "B2"
+   },
+   "name": "B2_is_ok_fed_in",
+   "target": "attribute"
+  },
+  {
+   "attr": {
+    "attribute": "is_ok_fed_out",
+    "component": "B2"
+   },
+   "name": "B2_is_ok_fed_out",
+   "target": "attribute"
+  },
+  {
+   "automaton": "ev",
+   "component": "T_lost",
+   "name": "T_lost_occ",
+   "state": "occ",
+   "target": "state"
+  }
+ ],
+ "name": "parallel",
+ "targets": [
+  {
+   "automaton": "ev",
+   "component": "T_lost",
+   "name": "T_lost",
+   "state": "occ"
+  }
+ ]
+}

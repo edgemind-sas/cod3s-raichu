@@ -28,6 +28,8 @@ import pytest
 
 import pyraichu
 
+from native_modes import failure_mode, reliability_model
+
 #: Failure rates of the three blocks. Spread apart on purpose: measures
 #: that only agreed on symmetric blocks would agree for the wrong reason.
 RATES = {"A": 0.02, "B": 0.05, "C": 0.08}
@@ -41,41 +43,22 @@ TOL = 0.02
 INSTANTS = [10.0, 20.0, 40.0]
 
 
-def _model(rates: dict[str, float], cond: list[list[dict]], repair: float | None = None):
-    """A block diagram: one non-repairable failure mode per block, and an
-    `ObjEvent` feared event over the blocks' `flow` attributes."""
-    repair_law = None if repair is None else [{"law": "exp", "rate": repair}]
-    objects = [
-        {
-            "type": "ObjFM",
-            "name": f"fm_{block}",
-            "targets": [block],
-            "failure": [{"law": "exp", "rate": rate}],
-            "repair": repair_law,
-            "failure_effects": {"flow": False},
-        }
-        for block, rate in rates.items()
-    ] + [
-        {"type": "ObjEvent", "name": "system_down", "target": True, "cond": cond},
-    ]
+def _model(rates: dict[str, float], cond: list[list[str]], repair: float | None = None):
+    """A block diagram: one non-repairable failure mode per block, and a
+    feared event over the blocks' `flow` attributes. `cond` lists the cuts,
+    each the blocks that are down together."""
+    repair_law = None if repair is None else {"law": "exp", "rate": repair}
     return pyraichu.load_model(
-        {
-            "name": "rbd",
-            "plugins": {"muscadet": {"objects": objects}},
-            "components": [
-                {
-                    "name": block,
-                    "attributes": [
-                        {
-                            "name": "flow",
-                            "kind": "bool",
-                            "init": {"kind": "bool", "value": True},
-                        }
-                    ],
-                }
-                for block in rates
+        reliability_model(
+            "rbd",
+            list(rates),
+            [
+                failure_mode(f"fm_{block}", block, {"law": "exp", "rate": rate}, repair_law)
+                for block, rate in rates.items()
             ],
-            "indicators": [
+            "system_down",
+            cond,
+            indicators=[
                 {
                     "name": "system_down_occ",
                     "target": "state",
@@ -84,12 +67,13 @@ def _model(rates: dict[str, float], cond: list[list[dict]], repair: float | None
                     "state": "occ",
                 }
             ],
-        }
+        )
     )
 
 
-def _down(block: str) -> dict:
-    return {"obj": block, "attr": "flow", "ope": "==", "value": False}
+def _down(block: str) -> str:
+    """The block whose `flow` is false, as a member of a cut."""
+    return block
 
 
 def series_parallel():

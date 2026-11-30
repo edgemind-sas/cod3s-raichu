@@ -38,30 +38,24 @@ and are each repaired at rate 0.5. The feared event is both down at
 once. This is the model of the [sequence analysis](sequence-analysis.md)
 guide without the common-cause mode.
 
+The model is the native document
+`examples/block_diagrams/repairable_pair.json`. `A` and `B` each hold a
+boolean attribute `flow`. Each failure mode is a component of its own,
+`fm_A` and `fm_B`, whose automaton `fm` goes from `rep` to `occ` by the
+transition `failure` and back by the transition `repair`, both
+exponential, and clears the `flow` of its component while in `occ`. An
+observer component `system_down` enters the `occ` state of its automaton
+`ev` when neither delivers, and the `targets` entry `system_down` names
+that state.
+
 ```python
+import json
+from pathlib import Path
+
 import pyraichu
 
-def objfm(name, target, rate):
-    return {"type": "ObjFM", "name": name, "targets": [target],
-            "failure": [{"law": "exp", "rate": rate}],
-            "repair": [{"law": "exp", "rate": 0.5}],
-            "failure_effects": {"flow": False}}
-
-model = pyraichu.load_model({
-    "name": "repairable_pair",
-    "plugins": {"muscadet": {"objects": [
-        objfm("fm_A", "A", 0.1),
-        objfm("fm_B", "B", 0.03),
-        {"type": "ObjEvent", "name": "system_down", "target": True,
-         "cond": [[{"obj": "A", "attr": "flow", "ope": "==", "value": False},
-                   {"obj": "B", "attr": "flow", "ope": "==", "value": False}]]},
-    ]}},
-    "components": [
-        {"name": n, "attributes": [{"name": "flow", "kind": "bool",
-                                    "init": {"kind": "bool", "value": True}}]}
-        for n in ("A", "B")
-    ],
-})
+model = pyraichu.load_model(json.loads(
+    Path("examples/block_diagrams/repairable_pair.json").read_text()))
 
 assert pyraichu.exploration_domain(model) == []
 
@@ -99,10 +93,9 @@ with a 95 % Wilson interval of `[0.06996, 0.07315]`, which contains both
 bounds. The exploration gives the figure to three significant digits
 and says which paths make it up.
 
-The same call works without the plugin layer: `target` names any entry
-of the model's `targets` (see the
-[model schema](../reference/model-schema.md)), and `horizon` is in the
-model's time unit.
+The second argument of `explore` names any entry of the model's `targets`
+(see the [model schema](../reference/model-schema.md)), and `horizon` is
+in the model's time unit.
 
 ## Reading the result
 
@@ -227,9 +220,8 @@ direct sequences have length 3.
 and only when the transition enters its **first** declared target. An
 on-demand draw emitted as one instantaneous transition with targets
 `["occ", "parked"]` counts as a failure when it enters `occ`, not when it
-enters `parked`. The muscadet plugin declares these kinds on the edges it
-emits; a hand-written model declares them itself. A model that declares
-no `kind` at all is refused when `max_failures` is set, rather than
+enters `parked`. The model of the example declares `"kind": "failure"`
+on its two `failure` transitions. A model that declares no `kind` at all is refused when `max_failures` is set, rather than
 counting nothing and never pruning.
 
 **Branch cap.** `max_branches` counts expanded nodes, at least 1. It is
@@ -428,8 +420,8 @@ repairable system over a long horizon, Monte-Carlo is the cheaper tool.
 
 Two non-repairable components wear out: `A` fails after a Weibull time
 of shape 2 and scale 20, `B` after one of shape 1.5 and scale 30. The
-feared event is both down by `t = 10`. The model is written in the core
-schema, since the muscadet plugin carries no Weibull law.
+feared event is both down by `t = 10`. The model is short enough to be
+written in the page.
 
 ```python
 import pyraichu
@@ -649,7 +641,14 @@ applies the engine's own reduction, the one of
 [sequence analysis](sequence-analysis.md#from-trajectories-to-minimal-cut-sequences):
 group, cancel failure/repair cycles, absorb super-sequences.
 
+On the repairable pair of the first example, explored with the same
+settings:
+
 ```python
+pair = pyraichu.load_model(json.loads(
+    Path("examples/block_diagrams/repairable_pair.json").read_text()))
+result = pyraichu.explore(pair, "system_down", horizon=10.0,
+                          min_probability=1e-6, max_length=9)
 for cut in result.minimal_sequences():
     chain = " -> ".join(f"{e['obj']}.{e['attr']}" for e in cut["events"])
     print(f"{cut['weight']:.4e}  {chain}")

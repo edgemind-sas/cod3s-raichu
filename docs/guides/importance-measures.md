@@ -34,33 +34,35 @@ flowchart LR
     PC --> OUT
 ```
 
+The model is a native document, committed as
+`examples/block_diagrams/supply_series_parallel.json`. It holds:
+
+- one component per pump, with a boolean attribute `flow`, initially true;
+- one component per failure mode (`fm_pump_A`, `fm_pump_B`, `fm_pump_C`),
+  whose automaton `fm` leaves `rep` for `occ` at an exponential rate (0.02,
+  0.05 and 0.08 per unit of time) and is never repaired. A propagation of
+  that component writes `flow = false` on its pump while `occ` is active;
+- an observer component `no_supply`, whose automaton `ev` enters `occ` as
+  soon as `pump_A` delivers nothing, or neither `pump_B` nor `pump_C` does;
+- a `targets` entry naming `no_supply.ev.occ` as the feared event.
+
+A failure transition of that document reads (its always-true guard left
+out):
+
+```json
+{"name": "failure", "source": "rep", "targets": ["occ"],
+ "distrib": "exp", "rate": 0.02,
+ "monitored": true, "cycle_group": "fm", "kind": "failure"}
+```
+
 ```python
+import json
+from pathlib import Path
+
 import pyraichu
 
-RATES = {"pump_A": 0.02, "pump_B": 0.05, "pump_C": 0.08}
-
-model = pyraichu.load_model({
-    "name": "pumping_station",
-    "plugins": {"muscadet": {"objects": [
-        {"type": "ObjFM", "name": f"fm_{block}", "targets": [block],
-         "failure": [{"law": "exp", "rate": rate}], "repair": None,
-         "failure_effects": {"flow": False}}
-        for block, rate in RATES.items()
-    ] + [
-        {"type": "ObjEvent", "name": "no_supply", "target": True,
-         "cond": [
-             [{"obj": "pump_A", "attr": "flow", "ope": "==", "value": False}],
-             [{"obj": "pump_B", "attr": "flow", "ope": "==", "value": False},
-              {"obj": "pump_C", "attr": "flow", "ope": "==", "value": False}],
-         ]},
-    ]}},
-    "components": [
-        {"name": block, "attributes": [
-            {"name": "flow", "kind": "bool", "init": {"kind": "bool", "value": True}}]}
-        for block in RATES
-    ],
-    "indicators": [],
-})
+model = pyraichu.load_model(json.loads(
+    Path("examples/block_diagrams/supply_series_parallel.json").read_text()))
 
 analysis = pyraichu.importance(
     model, nb_runs=20000, t_max=40.0, instants=[10.0, 40.0], seed=42
@@ -87,9 +89,13 @@ fm_pump_A    q=0.550 Birnbaum=0.167 FV=0.595 crit=0.100
 A basic event is named `component.automaton.state`. Components come back
 **ranked**, most important first, so `list(analysis.components)` reads as
 the answer to the question that was asked. The reported component is the
-object that owns the failure automaton: with the default `internal`
-behaviour of a muscadet mode, the `ObjFM` itself; with the `external`
-behaviour, the physical component the mode is grafted on (next section).
+one that owns the failure automaton. Here each mode is a component of its
+own, which writes the pump's attribute through a propagation, so the
+report names `fm_pump_A` and not `pump_A`. When the failure automaton is
+held by the physical component itself, the report names that component
+(next section). The muscadet translator, shipped with muscadet
+(`muscadet.engines.raichu`), writes both shapes: the first for a mode of
+`internal` behaviour, the second for a mode of `external` behaviour.
 
 Note what the ranking says here, and that no amount of staring at the
 diagram would have said it: the single point of failure `pump_A` is
@@ -99,46 +105,28 @@ that 90 % of the losses of supply pass through it.
 
 ## Failure modes, components and groups
 
-A component often carries several failure modes. In the `external`
-behaviour each mode is an automaton grafted on the component, named after
-the mode, whose states carry the mode's name too (`seal_leak__occ`), as
-cod3s names them. A basic event is `component.automaton.state`, so the
+A component often carries several failure modes. In the second shape,
+each mode is an automaton held by the component, named after the mode,
+whose states carry the mode's name too (`seal_leak__occ`), as cod3s names
+them. The mode's law stays on a driver component named after the mode
+(`seal_leak`), whose own automaton is not recorded: the automaton on the
+pump mirrors it at once, and the mirror is what the sequences and the
+basic events name. A basic event is `component.automaton.state`, so the
 modes of one component stay apart. The analysis then reports each mode
 on its own, the component as the unit that gathers its modes, and any
-**group** the study declares:
+**group** the study declares.
+
+The station of `examples/block_diagrams/supply_two_modes_per_pump.json`
+has that shape. `pump_A` carries two modes: `seal_leak` (rate 0.01) clears
+its attribute `sealed`, and `bearing` (rate 0.015) clears `turning`.
+`pump_B` and `pump_C` carry one each, `wear_B` (rate 0.05) and `wear_C`
+(rate 0.08), which clear their `flow`. None is repaired. The supply is
+lost when `pump_A` is no longer sealed or no longer turning, or when
+neither `pump_B` nor `pump_C` delivers.
 
 ```python
-def down(obj, attr="flow"):
-    return {"obj": obj, "attr": attr, "ope": "==", "value": False}
-
-def mode(name, target, rate, attribute="flow"):
-    return {"type": "ObjFM", "name": name, "behaviour": "external",
-            "targets": [target], "failure": [{"law": "exp", "rate": rate}],
-            "repair": None, "failure_effects": {attribute: False}}
-
-station = pyraichu.load_model({
-    "name": "two_modes",
-    "plugins": {"muscadet": {"objects": [
-        # Two failure modes of pump_A, each grafted on the pump.
-        mode("seal_leak", "pump_A", 0.01, "sealed"),
-        mode("bearing", "pump_A", 0.015, "turning"),
-        mode("wear_B", "pump_B", 0.05),
-        mode("wear_C", "pump_C", 0.08),
-        {"type": "ObjEvent", "name": "no_supply", "target": True,
-         "cond": [[down("pump_A", "sealed")], [down("pump_A", "turning")],
-                  [down("pump_B"), down("pump_C")]]},
-    ]}},
-    "components": [
-        {"name": "pump_A", "attributes": [
-            {"name": a, "kind": "bool", "init": {"kind": "bool", "value": True}}
-            for a in ("sealed", "turning")]},
-    ] + [
-        {"name": p, "attributes": [
-            {"name": "flow", "kind": "bool", "init": {"kind": "bool", "value": True}}]}
-        for p in ("pump_B", "pump_C")
-    ],
-    "indicators": [],
-})
+station = pyraichu.load_model(json.loads(
+    Path("examples/block_diagrams/supply_two_modes_per_pump.json").read_text()))
 
 modes = pyraichu.importance(
     station, nb_runs=20000, t_max=40.0, instants=[10.0], seed=42,
@@ -169,11 +157,11 @@ modes (1.388, which is not even a probability), and neither is its
 criticality. Fussell-Vesely does not add up either, since both modes can
 be realized at once. A group is measured the same way, `E_g` taking the
 place of a component's events: it is how a study gathers modes carried by
-other objects (the `internal` behaviour) under the physical component
+components of their own (the first shape) under the physical component
 they affect, or measures a subsystem. A basic event may sit in several
 groups.
 
-A **common cause** in the `external` behaviour grafts its automaton on
+A **common cause** in the second shape holds a mirror automaton on
 each of its targets, so its occurrence is one basic event per target and
 counts for each of them: every target lists it among its events.
 
@@ -188,11 +176,13 @@ counts for each of them: every target lists it among its events.
 | a list of `component.automaton.state` names | exactly those |
 
 The default is what keeps an **intermediate observer** out of the cuts:
-an `ObjEvent` that is not the feared event records its entry like every
-observer, but it is not a failure, and counting it as one would let it
-stand in for the components it watches. A muscadet model declares the
-failure roles by itself; a hand-written model that declares none passes
-`basic_events="monitored"`, and an analysis that finds no basic event is
+an observer automaton that is not the feared event (the `ev` automaton
+of a component like `no_supply`, declared without a `targets` entry)
+records its entry like every observer, under `"kind": "observation"`, but
+it is not a failure, and counting it as one would let it stand in for the
+components it watches. The models of this page declare their failure
+roles, as does a model written by the muscadet translator; a model that
+declares none passes `basic_events="monitored"`, and an analysis that finds no basic event is
 refused rather than returned empty.
 
 **On-demand failures** (an `inst` law: a diesel that fails to start when
@@ -329,9 +319,8 @@ Up to 0.103.1 the reduction kept a record of every state change, about
   not the model's component list. A declared group is always reported.
 - The state of an automaton is the last state its recorded transitions
   entered, so a failure state must be left through a recorded transition.
-  The muscadet plugin does the annotation; a hand-written model marks
-  `"monitored": true` on the transitions into and out of each failure
-  state, and declares `"kind": "failure"` on the failure ones (or passes
+  A model marks `"monitored": true` on the transitions into and out of
+  each failure state, as the models of this page do, and declares `"kind": "failure"` on the failure ones (or passes
   `basic_events="monitored"`).
 - The basic events take the automaton from the trajectories the engine
   records. A `raichu.sequences` corpus carries it (its `automata` field),

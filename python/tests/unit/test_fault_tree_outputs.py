@@ -5,6 +5,7 @@ import math
 
 import pyraichu
 import pytest
+from native_modes import native_model
 from test_fault_tree import _gates, model, nok, unit
 
 
@@ -150,18 +151,19 @@ def test_structural_provenance_identifies_model_generation_and_dependencies():
 
 
 def test_unavailability_tree_carries_its_measure_coded_warnings_and_gates():
-    from test_fault_tree_targets import (
-        CLOSED_FORM_RTOL,
-        MISSION,
-        declaration,
-        study_model,
-        unavailable,
-    )
+    # Two blocks in parallel behind a source, each failing at its own rate
+    # and repaired at rate 0.1; the feared event is the target left unfed.
+    rates, mu, mission = {"B1": 1e-3, "B2": 2e-3}, 0.1, 1000.0
 
-    model = study_model(declaration("parallel", repair=0.1))
+    def unavailable(name, t):
+        """The two-state chain started up: λ/(λ+µ) (1 - e^{-(λ+µ)t})."""
+        lam = rates[name]
+        return lam / (lam + mu) * (1.0 - math.exp(-(lam + mu) * t))
+
+    model = pyraichu.load_model(native_model("fault_tree_repaired_parallel_blocks"))
     tree = pyraichu.fault_tree(model, targets=["T_lost"], measure="unavailability")
     assert tree.measure == "unavailability"
-    times = [100.0, MISSION]
+    times = [100.0, mission]
     envelope = tree.envelope(times)
     assert envelope["version"] == pyraichu.FAULT_TREE_VERSION == 2
     assert envelope["measure"] == "unavailability"
@@ -172,10 +174,10 @@ def test_unavailability_tree_carries_its_measure_coded_warnings_and_gates():
         top = gates["top"]
         assert top["reason"] is None
         assert top["probability"] == instant["probability"]
-        exact = unavailable("B1", t=instant["mission_time"]) * unavailable(
-            "B2", t=instant["mission_time"]
+        exact = unavailable("B1", instant["mission_time"]) * unavailable(
+            "B2", instant["mission_time"]
         )
-        assert top["probability"] == pytest.approx(exact, rel=CLOSED_FORM_RTOL)
+        assert top["probability"] == pytest.approx(exact, rel=1e-12)
         assert all(
             set(g) == {"id", "probability", "reason"} and g["reason"] is None
             for g in gates.values()

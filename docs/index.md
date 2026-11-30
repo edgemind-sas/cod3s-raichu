@@ -70,10 +70,9 @@ emphasis on **reproducibility, numerical rigour and inspectability**.
   [Interactive simulation](guides/interactive-simulation.md).
 - **Runs platform studies.** Models and studies exported from a COD3S
   platform instance run here through muscadet, whose importer reads the
-  export and whose system declaration is what this engine takes. See
-  [Running a COD3S-platform study](guides/platform-import.md); a
-  muscadet model runs here by naming the engine, see
-  [Running a muscadet model](guides/muscadet-engine.md).
+  export and whose translator writes the native model this engine takes.
+  A muscadet model runs here by naming the engine, see
+  [Running a muscadet model](guides/muscadet.md).
 
 ## Install
 

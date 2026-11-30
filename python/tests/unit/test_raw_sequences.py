@@ -14,40 +14,11 @@ import pytest
 
 import pyraichu
 
+from native_modes import native_model
+
 #: The redundant pair of the sequence-analysis guide: one common-cause mode
 #: over two targets, and a feared event when both are down.
-MODEL = {
-    "name": "redundant_pair",
-    "plugins": {
-        "muscadet": {
-            "objects": [
-                {
-                    "type": "ObjFM",
-                    "name": "fm",
-                    "targets": ["A", "B"],
-                    "failure": [{"law": "exp", "rate": 0.1}, {"law": "exp", "rate": 0.03}],
-                    "repair": [{"law": "exp", "rate": 0.5}, {"law": "exp", "rate": 0.5}],
-                    "failure_effects": {"flow": False},
-                },
-                {
-                    "type": "ObjEvent",
-                    "name": "system_down",
-                    "target": True,
-                    "cond": [
-                        [
-                            {"obj": "A", "attr": "flow", "ope": "==", "value": False},
-                            {"obj": "B", "attr": "flow", "ope": "==", "value": False},
-                        ]
-                    ],
-                },
-            ]
-        }
-    },
-    "components": [
-        {"name": n, "attributes": [{"name": "flow", "kind": "bool", "init": {"kind": "bool", "value": True}}]}
-        for n in ("A", "B")
-    ],
-}
+MODEL = native_model("redundant_pair_common_cause")
 
 NB_RUNS = 400
 T_MAX = 100.0

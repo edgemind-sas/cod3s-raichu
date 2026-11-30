@@ -124,7 +124,7 @@ comparison.
 
 A study authored through cod3s or muscadet reads `nb-occurrences`
 (`nb_visits`) on zero departures and `had_value` (`realized`) on non-zero
-reached (`pyraichu.muscadet.engine.MEASURE_SERIES`). Since muscadet 5.14.0
+reached (the muscadet translator holds this map as `MEASURE_SERIES`). Since muscadet 5.14.0
 the reference settles the initial state to its fixpoint before anything
 counts, whatever the declaration order, so a predicate true there is no
 departure, and a transition firing at `t = 0` is one (conformance point
@@ -140,7 +140,7 @@ methods, and the reference count at `t = 0` depended on declaration order.
 The reference engine's result files are described in its user manual
 V1.3.7.2, sections 7, 7.4-7.6 and 8. RAICHU keeps its own documented
 formats; the COD3S platform translates either engine's results into the
-same platform artefacts ([platform import guide](../guides/platform-import.md#converting-the-outputs)).
+same platform artefacts ([platform import guide](https://github.com/edgemind-sas/muscadet/blob/master/docs/manual/raichu/platform-studies.md#converting-the-outputs)).
 
 | Reference engine file | RAICHU counterpart | Reader and boundary |
 |---|---|---|

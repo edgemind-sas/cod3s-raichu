@@ -1,0 +1,1032 @@
+{
+ "components": [
+  {
+   "attributes": [
+    {
+     "init": {
+      "kind": "bool",
+      "value": true
+     },
+     "kind": "bool",
+     "name": "flow"
+    }
+   ],
+   "automata": [
+    {
+     "init": "node_lost__rep",
+     "name": "node_lost",
+     "states": [
+      "node_lost__rep",
+      "node_lost__occ"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "node_lost",
+       "distrib": "delay",
+       "guard": {
+        "cmp": "eq",
+        "lhs": {
+         "attr": {
+          "attribute": "ctrl_node_lost_node",
+          "component": "node_lost"
+         },
+         "op": "attr"
+        },
+        "op": "cmp",
+        "rhs": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": true
+         }
+        }
+       },
+       "kind": "failure",
+       "monitored": true,
+       "name": "node_lost__occ",
+       "source": "node_lost__rep",
+       "targets": [
+        "node_lost__occ"
+       ],
+       "time": 0.0
+      },
+      {
+       "cycle_group": "node_lost",
+       "distrib": "delay",
+       "guard": {
+        "cmp": "eq",
+        "lhs": {
+         "attr": {
+          "attribute": "ctrl_node_lost_node",
+          "component": "node_lost"
+         },
+         "op": "attr"
+        },
+        "op": "cmp",
+        "rhs": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": false
+         }
+        }
+       },
+       "kind": "repair",
+       "monitored": true,
+       "name": "node_lost__rep",
+       "source": "node_lost__occ",
+       "targets": [
+        "node_lost__rep"
+       ],
+       "time": 0.0
+      }
+     ]
+    }
+   ],
+   "equations": [],
+   "interfaces": [],
+   "name": "node",
+   "ports": [],
+   "propagations": [
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "flow",
+        "component": "node"
+       },
+       "value": {
+        "cond": {
+         "op": "state_active",
+         "state": {
+          "automaton": "node_lost",
+          "component": "node",
+          "state": "node_lost__occ"
+         }
+        },
+        "op": "if",
+        "otherwise": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": true
+         }
+        },
+        "then": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": false
+         }
+        }
+       }
+      }
+     ],
+     "name": "apply_node_lost"
+    }
+   ]
+  },
+  {
+   "attributes": [
+    {
+     "init": {
+      "kind": "bool",
+      "value": true
+     },
+     "kind": "bool",
+     "name": "flow"
+    }
+   ],
+   "automata": [
+    {
+     "init": "source_lost__rep",
+     "name": "source_lost",
+     "states": [
+      "source_lost__rep",
+      "source_lost__occ"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "source_lost",
+       "distrib": "delay",
+       "guard": {
+        "cmp": "eq",
+        "lhs": {
+         "attr": {
+          "attribute": "ctrl_source_lost_source_A",
+          "component": "source_lost"
+         },
+         "op": "attr"
+        },
+        "op": "cmp",
+        "rhs": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": true
+         }
+        }
+       },
+       "kind": "failure",
+       "monitored": true,
+       "name": "source_lost__occ",
+       "source": "source_lost__rep",
+       "targets": [
+        "source_lost__occ"
+       ],
+       "time": 0.0
+      },
+      {
+       "cycle_group": "source_lost",
+       "distrib": "delay",
+       "guard": {
+        "cmp": "eq",
+        "lhs": {
+         "attr": {
+          "attribute": "ctrl_source_lost_source_A",
+          "component": "source_lost"
+         },
+         "op": "attr"
+        },
+        "op": "cmp",
+        "rhs": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": false
+         }
+        }
+       },
+       "kind": "repair",
+       "monitored": true,
+       "name": "source_lost__rep",
+       "source": "source_lost__occ",
+       "targets": [
+        "source_lost__rep"
+       ],
+       "time": 0.0
+      }
+     ]
+    }
+   ],
+   "equations": [],
+   "interfaces": [],
+   "name": "source_A",
+   "ports": [],
+   "propagations": [
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "flow",
+        "component": "source_A"
+       },
+       "value": {
+        "cond": {
+         "op": "state_active",
+         "state": {
+          "automaton": "source_lost",
+          "component": "source_A",
+          "state": "source_lost__occ"
+         }
+        },
+        "op": "if",
+        "otherwise": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": true
+         }
+        },
+        "then": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": false
+         }
+        }
+       }
+      }
+     ],
+     "name": "apply_source_lost"
+    }
+   ]
+  },
+  {
+   "attributes": [
+    {
+     "init": {
+      "kind": "bool",
+      "value": true
+     },
+     "kind": "bool",
+     "name": "flow"
+    }
+   ],
+   "automata": [
+    {
+     "init": "source_lost__rep",
+     "name": "source_lost",
+     "states": [
+      "source_lost__rep",
+      "source_lost__occ"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "source_lost",
+       "distrib": "delay",
+       "guard": {
+        "cmp": "eq",
+        "lhs": {
+         "attr": {
+          "attribute": "ctrl_source_lost_source_B",
+          "component": "source_lost"
+         },
+         "op": "attr"
+        },
+        "op": "cmp",
+        "rhs": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": true
+         }
+        }
+       },
+       "kind": "failure",
+       "monitored": true,
+       "name": "source_lost__occ",
+       "source": "source_lost__rep",
+       "targets": [
+        "source_lost__occ"
+       ],
+       "time": 0.0
+      },
+      {
+       "cycle_group": "source_lost",
+       "distrib": "delay",
+       "guard": {
+        "cmp": "eq",
+        "lhs": {
+         "attr": {
+          "attribute": "ctrl_source_lost_source_B",
+          "component": "source_lost"
+         },
+         "op": "attr"
+        },
+        "op": "cmp",
+        "rhs": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": false
+         }
+        }
+       },
+       "kind": "repair",
+       "monitored": true,
+       "name": "source_lost__rep",
+       "source": "source_lost__occ",
+       "targets": [
+        "source_lost__rep"
+       ],
+       "time": 0.0
+      }
+     ]
+    }
+   ],
+   "equations": [],
+   "interfaces": [],
+   "name": "source_B",
+   "ports": [],
+   "propagations": [
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "flow",
+        "component": "source_B"
+       },
+       "value": {
+        "cond": {
+         "op": "state_active",
+         "state": {
+          "automaton": "source_lost",
+          "component": "source_B",
+          "state": "source_lost__occ"
+         }
+        },
+        "op": "if",
+        "otherwise": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": true
+         }
+        },
+        "then": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": false
+         }
+        }
+       }
+      }
+     ],
+     "name": "apply_source_lost"
+    }
+   ]
+  },
+  {
+   "attributes": [
+    {
+     "init": {
+      "kind": "bool",
+      "value": false
+     },
+     "kind": "bool",
+     "name": "ctrl_node_lost_node"
+    }
+   ],
+   "automata": [
+    {
+     "init": "rep",
+     "name": "fm",
+     "states": [
+      "rep",
+      "occ"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "fm",
+       "distrib": "exp",
+       "guard": {
+        "args": [
+         {
+          "op": "const",
+          "value": {
+           "kind": "bool",
+           "value": true
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "node_lost",
+           "component": "node",
+           "state": "node_lost__rep"
+          }
+         }
+        ],
+        "bool_op": "and",
+        "op": "bool"
+       },
+       "monitored": false,
+       "name": "failure",
+       "rate": 0.0001,
+       "source": "rep",
+       "targets": [
+        "occ"
+       ]
+      },
+      {
+       "cycle_group": "fm",
+       "distrib": "exp",
+       "guard": {
+        "args": [
+         {
+          "op": "const",
+          "value": {
+           "kind": "bool",
+           "value": true
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "node_lost",
+           "component": "node",
+           "state": "node_lost__occ"
+          }
+         }
+        ],
+        "bool_op": "and",
+        "op": "bool"
+       },
+       "monitored": false,
+       "name": "repair",
+       "rate": 0.1,
+       "source": "occ",
+       "targets": [
+        "rep"
+       ]
+      }
+     ]
+    }
+   ],
+   "equations": [],
+   "interfaces": [],
+   "name": "node_lost",
+   "ports": [],
+   "propagations": [
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "ctrl_node_lost_node",
+        "component": "node_lost"
+       },
+       "value": {
+        "op": "state_active",
+        "state": {
+         "automaton": "fm",
+         "component": "node_lost",
+         "state": "occ"
+        }
+       }
+      }
+     ],
+     "name": "update_ctrl_node_lost_node"
+    }
+   ]
+  },
+  {
+   "attributes": [
+    {
+     "init": {
+      "kind": "bool",
+      "value": false
+     },
+     "kind": "bool",
+     "name": "ctrl_source_lost_source_A"
+    },
+    {
+     "init": {
+      "kind": "bool",
+      "value": false
+     },
+     "kind": "bool",
+     "name": "ctrl_source_lost_source_B"
+    }
+   ],
+   "automata": [
+    {
+     "init": "rep__cc_1",
+     "name": "fm__cc_1",
+     "states": [
+      "rep__cc_1",
+      "occ__cc_1"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "fm__cc_1",
+       "distrib": "exp",
+       "guard": {
+        "args": [
+         {
+          "op": "const",
+          "value": {
+           "kind": "bool",
+           "value": true
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "source_lost",
+           "component": "source_A",
+           "state": "source_lost__rep"
+          }
+         }
+        ],
+        "bool_op": "and",
+        "op": "bool"
+       },
+       "monitored": false,
+       "name": "occ__cc_1",
+       "rate": 0.0001,
+       "source": "rep__cc_1",
+       "targets": [
+        "occ__cc_1"
+       ]
+      },
+      {
+       "cycle_group": "fm__cc_1",
+       "distrib": "exp",
+       "guard": {
+        "args": [
+         {
+          "op": "const",
+          "value": {
+           "kind": "bool",
+           "value": true
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "source_lost",
+           "component": "source_A",
+           "state": "source_lost__occ"
+          }
+         }
+        ],
+        "bool_op": "and",
+        "op": "bool"
+       },
+       "monitored": false,
+       "name": "rep__cc_1",
+       "rate": 0.1,
+       "source": "occ__cc_1",
+       "targets": [
+        "rep__cc_1"
+       ]
+      }
+     ]
+    },
+    {
+     "init": "rep__cc_2",
+     "name": "fm__cc_2",
+     "states": [
+      "rep__cc_2",
+      "occ__cc_2"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "fm__cc_2",
+       "distrib": "exp",
+       "guard": {
+        "args": [
+         {
+          "op": "const",
+          "value": {
+           "kind": "bool",
+           "value": true
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "source_lost",
+           "component": "source_B",
+           "state": "source_lost__rep"
+          }
+         }
+        ],
+        "bool_op": "and",
+        "op": "bool"
+       },
+       "monitored": false,
+       "name": "occ__cc_2",
+       "rate": 0.0001,
+       "source": "rep__cc_2",
+       "targets": [
+        "occ__cc_2"
+       ]
+      },
+      {
+       "cycle_group": "fm__cc_2",
+       "distrib": "exp",
+       "guard": {
+        "args": [
+         {
+          "op": "const",
+          "value": {
+           "kind": "bool",
+           "value": true
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "source_lost",
+           "component": "source_B",
+           "state": "source_lost__occ"
+          }
+         }
+        ],
+        "bool_op": "and",
+        "op": "bool"
+       },
+       "monitored": false,
+       "name": "rep__cc_2",
+       "rate": 0.1,
+       "source": "occ__cc_2",
+       "targets": [
+        "rep__cc_2"
+       ]
+      }
+     ]
+    },
+    {
+     "init": "rep__cc_1_2",
+     "name": "fm__cc_1_2",
+     "states": [
+      "rep__cc_1_2",
+      "occ__cc_1_2"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "fm__cc_1_2",
+       "distrib": "exp",
+       "guard": {
+        "args": [
+         {
+          "op": "const",
+          "value": {
+           "kind": "bool",
+           "value": true
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "source_lost",
+           "component": "source_A",
+           "state": "source_lost__rep"
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "source_lost",
+           "component": "source_B",
+           "state": "source_lost__rep"
+          }
+         }
+        ],
+        "bool_op": "and",
+        "op": "bool"
+       },
+       "monitored": false,
+       "name": "occ__cc_1_2",
+       "rate": 0.0001,
+       "source": "rep__cc_1_2",
+       "targets": [
+        "occ__cc_1_2"
+       ]
+      },
+      {
+       "cycle_group": "fm__cc_1_2",
+       "distrib": "exp",
+       "guard": {
+        "args": [
+         {
+          "op": "const",
+          "value": {
+           "kind": "bool",
+           "value": true
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "source_lost",
+           "component": "source_A",
+           "state": "source_lost__occ"
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "source_lost",
+           "component": "source_B",
+           "state": "source_lost__occ"
+          }
+         }
+        ],
+        "bool_op": "and",
+        "op": "bool"
+       },
+       "monitored": false,
+       "name": "rep__cc_1_2",
+       "rate": 0.1,
+       "source": "occ__cc_1_2",
+       "targets": [
+        "rep__cc_1_2"
+       ]
+      }
+     ]
+    }
+   ],
+   "equations": [],
+   "interfaces": [],
+   "name": "source_lost",
+   "ports": [],
+   "propagations": [
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "ctrl_source_lost_source_A",
+        "component": "source_lost"
+       },
+       "value": {
+        "args": [
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "fm__cc_1",
+           "component": "source_lost",
+           "state": "occ__cc_1"
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "fm__cc_1_2",
+           "component": "source_lost",
+           "state": "occ__cc_1_2"
+          }
+         }
+        ],
+        "bool_op": "or",
+        "op": "bool"
+       }
+      }
+     ],
+     "name": "update_ctrl_source_lost_source_A"
+    },
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "ctrl_source_lost_source_B",
+        "component": "source_lost"
+       },
+       "value": {
+        "args": [
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "fm__cc_2",
+           "component": "source_lost",
+           "state": "occ__cc_2"
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "fm__cc_1_2",
+           "component": "source_lost",
+           "state": "occ__cc_1_2"
+          }
+         }
+        ],
+        "bool_op": "or",
+        "op": "bool"
+       }
+      }
+     ],
+     "name": "update_ctrl_source_lost_source_B"
+    }
+   ]
+  },
+  {
+   "attributes": [],
+   "automata": [
+    {
+     "init": "not_occ",
+     "name": "ev",
+     "states": [
+      "not_occ",
+      "occ"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "ER",
+       "distrib": "delay",
+       "guard": {
+        "args": [
+         {
+          "args": [
+           {
+            "cmp": "eq",
+            "lhs": {
+             "attr": {
+              "attribute": "flow",
+              "component": "node"
+             },
+             "op": "attr"
+            },
+            "op": "cmp",
+            "rhs": {
+             "op": "const",
+             "value": {
+              "kind": "bool",
+              "value": false
+             }
+            }
+           }
+          ],
+          "bool_op": "and",
+          "op": "bool"
+         },
+         {
+          "args": [
+           {
+            "cmp": "eq",
+            "lhs": {
+             "attr": {
+              "attribute": "flow",
+              "component": "source_A"
+             },
+             "op": "attr"
+            },
+            "op": "cmp",
+            "rhs": {
+             "op": "const",
+             "value": {
+              "kind": "bool",
+              "value": false
+             }
+            }
+           },
+           {
+            "cmp": "eq",
+            "lhs": {
+             "attr": {
+              "attribute": "flow",
+              "component": "source_B"
+             },
+             "op": "attr"
+            },
+            "op": "cmp",
+            "rhs": {
+             "op": "const",
+             "value": {
+              "kind": "bool",
+              "value": false
+             }
+            }
+           }
+          ],
+          "bool_op": "and",
+          "op": "bool"
+         }
+        ],
+        "bool_op": "or",
+        "op": "bool"
+       },
+       "kind": "observation",
+       "monitored": true,
+       "name": "occ",
+       "source": "not_occ",
+       "targets": [
+        "occ"
+       ],
+       "time": 0.0
+      },
+      {
+       "cycle_group": "ER",
+       "distrib": "delay",
+       "guard": {
+        "args": [
+         {
+          "args": [
+           {
+            "args": [
+             {
+              "cmp": "eq",
+              "lhs": {
+               "attr": {
+                "attribute": "flow",
+                "component": "node"
+               },
+               "op": "attr"
+              },
+              "op": "cmp",
+              "rhs": {
+               "op": "const",
+               "value": {
+                "kind": "bool",
+                "value": false
+               }
+              }
+             }
+            ],
+            "bool_op": "and",
+            "op": "bool"
+           },
+           {
+            "args": [
+             {
+              "cmp": "eq",
+              "lhs": {
+               "attr": {
+                "attribute": "flow",
+                "component": "source_A"
+               },
+               "op": "attr"
+              },
+              "op": "cmp",
+              "rhs": {
+               "op": "const",
+               "value": {
+                "kind": "bool",
+                "value": false
+               }
+              }
+             },
+             {
+              "cmp": "eq",
+              "lhs": {
+               "attr": {
+                "attribute": "flow",
+                "component": "source_B"
+               },
+               "op": "attr"
+              },
+              "op": "cmp",
+              "rhs": {
+               "op": "const",
+               "value": {
+                "kind": "bool",
+                "value": false
+               }
+              }
+             }
+            ],
+            "bool_op": "and",
+            "op": "bool"
+           }
+          ],
+          "bool_op": "or",
+          "op": "bool"
+         }
+        ],
+        "bool_op": "not",
+        "op": "bool"
+       },
+       "kind": "observation",
+       "monitored": true,
+       "name": "not_occ",
+       "source": "occ",
+       "targets": [
+        "not_occ"
+       ],
+       "time": 0.0
+      }
+     ]
+    }
+   ],
+   "equations": [],
+   "interfaces": [],
+   "name": "ER",
+   "ports": [],
+   "propagations": []
+  }
+ ],
+ "connections": [],
+ "indicators": [],
+ "name": "rbd",
+ "targets": [
+  {
+   "automaton": "ev",
+   "component": "ER",
+   "name": "ER",
+   "state": "occ"
+  }
+ ]
+}

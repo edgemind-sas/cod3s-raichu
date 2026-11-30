@@ -1,0 +1,377 @@
+{
+  "name": "repairable_pair",
+  "components": [
+    {
+      "name": "A",
+      "attributes": [
+        {
+          "name": "flow",
+          "kind": "bool",
+          "init": {
+            "kind": "bool",
+            "value": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "B",
+      "attributes": [
+        {
+          "name": "flow",
+          "kind": "bool",
+          "init": {
+            "kind": "bool",
+            "value": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "fm_A",
+      "attributes": [],
+      "ports": [],
+      "interfaces": [],
+      "automata": [
+        {
+          "name": "fm",
+          "states": [
+            "rep",
+            "occ"
+          ],
+          "init": "rep",
+          "transitions": [
+            {
+              "name": "failure",
+              "source": "rep",
+              "targets": [
+                "occ"
+              ],
+              "guard": {
+                "op": "const",
+                "value": {
+                  "kind": "bool",
+                  "value": true
+                }
+              },
+              "monitored": true,
+              "cycle_group": "fm",
+              "distrib": "exp",
+              "rate": 0.1,
+              "kind": "failure"
+            },
+            {
+              "name": "repair",
+              "source": "occ",
+              "targets": [
+                "rep"
+              ],
+              "guard": {
+                "op": "const",
+                "value": {
+                  "kind": "bool",
+                  "value": true
+                }
+              },
+              "monitored": true,
+              "cycle_group": "fm",
+              "distrib": "exp",
+              "rate": 0.5,
+              "kind": "repair"
+            }
+          ]
+        }
+      ],
+      "propagations": [
+        {
+          "name": "apply_effects",
+          "effects": [
+            {
+              "target": {
+                "component": "A",
+                "attribute": "flow"
+              },
+              "value": {
+                "op": "if",
+                "cond": {
+                  "op": "state_active",
+                  "state": {
+                    "component": "fm_A",
+                    "automaton": "fm",
+                    "state": "occ"
+                  }
+                },
+                "then": {
+                  "op": "const",
+                  "value": {
+                    "kind": "bool",
+                    "value": false
+                  }
+                },
+                "otherwise": {
+                  "op": "const",
+                  "value": {
+                    "kind": "bool",
+                    "value": true
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "equations": []
+    },
+    {
+      "name": "fm_B",
+      "attributes": [],
+      "ports": [],
+      "interfaces": [],
+      "automata": [
+        {
+          "name": "fm",
+          "states": [
+            "rep",
+            "occ"
+          ],
+          "init": "rep",
+          "transitions": [
+            {
+              "name": "failure",
+              "source": "rep",
+              "targets": [
+                "occ"
+              ],
+              "guard": {
+                "op": "const",
+                "value": {
+                  "kind": "bool",
+                  "value": true
+                }
+              },
+              "monitored": true,
+              "cycle_group": "fm",
+              "distrib": "exp",
+              "rate": 0.03,
+              "kind": "failure"
+            },
+            {
+              "name": "repair",
+              "source": "occ",
+              "targets": [
+                "rep"
+              ],
+              "guard": {
+                "op": "const",
+                "value": {
+                  "kind": "bool",
+                  "value": true
+                }
+              },
+              "monitored": true,
+              "cycle_group": "fm",
+              "distrib": "exp",
+              "rate": 0.5,
+              "kind": "repair"
+            }
+          ]
+        }
+      ],
+      "propagations": [
+        {
+          "name": "apply_effects",
+          "effects": [
+            {
+              "target": {
+                "component": "B",
+                "attribute": "flow"
+              },
+              "value": {
+                "op": "if",
+                "cond": {
+                  "op": "state_active",
+                  "state": {
+                    "component": "fm_B",
+                    "automaton": "fm",
+                    "state": "occ"
+                  }
+                },
+                "then": {
+                  "op": "const",
+                  "value": {
+                    "kind": "bool",
+                    "value": false
+                  }
+                },
+                "otherwise": {
+                  "op": "const",
+                  "value": {
+                    "kind": "bool",
+                    "value": true
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "equations": []
+    },
+    {
+      "name": "system_down",
+      "attributes": [],
+      "ports": [],
+      "interfaces": [],
+      "automata": [
+        {
+          "name": "ev",
+          "states": [
+            "not_occ",
+            "occ"
+          ],
+          "init": "not_occ",
+          "transitions": [
+            {
+              "name": "occ",
+              "source": "not_occ",
+              "targets": [
+                "occ"
+              ],
+              "guard": {
+                "op": "bool",
+                "bool_op": "or",
+                "args": [
+                  {
+                    "op": "bool",
+                    "bool_op": "and",
+                    "args": [
+                      {
+                        "op": "cmp",
+                        "cmp": "eq",
+                        "lhs": {
+                          "op": "attr",
+                          "attr": {
+                            "component": "A",
+                            "attribute": "flow"
+                          }
+                        },
+                        "rhs": {
+                          "op": "const",
+                          "value": {
+                            "kind": "bool",
+                            "value": false
+                          }
+                        }
+                      },
+                      {
+                        "op": "cmp",
+                        "cmp": "eq",
+                        "lhs": {
+                          "op": "attr",
+                          "attr": {
+                            "component": "B",
+                            "attribute": "flow"
+                          }
+                        },
+                        "rhs": {
+                          "op": "const",
+                          "value": {
+                            "kind": "bool",
+                            "value": false
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "monitored": true,
+              "cycle_group": "system_down",
+              "kind": "observation",
+              "distrib": "delay",
+              "time": 0.0
+            },
+            {
+              "name": "not_occ",
+              "source": "occ",
+              "targets": [
+                "not_occ"
+              ],
+              "guard": {
+                "op": "bool",
+                "bool_op": "not",
+                "args": [
+                  {
+                    "op": "bool",
+                    "bool_op": "or",
+                    "args": [
+                      {
+                        "op": "bool",
+                        "bool_op": "and",
+                        "args": [
+                          {
+                            "op": "cmp",
+                            "cmp": "eq",
+                            "lhs": {
+                              "op": "attr",
+                              "attr": {
+                                "component": "A",
+                                "attribute": "flow"
+                              }
+                            },
+                            "rhs": {
+                              "op": "const",
+                              "value": {
+                                "kind": "bool",
+                                "value": false
+                              }
+                            }
+                          },
+                          {
+                            "op": "cmp",
+                            "cmp": "eq",
+                            "lhs": {
+                              "op": "attr",
+                              "attr": {
+                                "component": "B",
+                                "attribute": "flow"
+                              }
+                            },
+                            "rhs": {
+                              "op": "const",
+                              "value": {
+                                "kind": "bool",
+                                "value": false
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "monitored": true,
+              "cycle_group": "system_down",
+              "kind": "observation",
+              "distrib": "delay",
+              "time": 0.0
+            }
+          ]
+        }
+      ],
+      "propagations": [],
+      "equations": []
+    }
+  ],
+  "connections": [],
+  "indicators": [],
+  "targets": [
+    {
+      "name": "system_down",
+      "component": "system_down",
+      "automaton": "ev",
+      "state": "occ"
+    }
+  ]
+}

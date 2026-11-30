@@ -47,13 +47,13 @@ start with the [tutorial](docs/tutorial/01-first-model.md).
   provenance (engine version, seed, model, parameters).
 - **Serializable models**: components, typed variables, in/out ports
   and interfaces, automata, and expression-tree guards, effects and ODE
-  right-hand sides, all as plain JSON. A `pyraichu.muscadet` authoring
-  layer and a JSON plugin system provide higher-level idioms.
-- **An engine of `muscadet`**: the reliability modelling façade exposes an
-  engine extension point, and installing `pyraichu` registers RAICHU there.
-  A muscadet model then runs here by naming the engine, importing nothing:
-  `system.simulate(params, engine="raichu")`. See
-  [Running a muscadet model on RAICHU](docs/guides/muscadet-engine.md).
+  right-hand sides, all as plain JSON. Component type libraries and a JSON
+  plugin registry provide higher-level idioms.
+- **An engine of `muscadet`**: the reliability modelling library declares a
+  model once and runs it on the engine a run names. Its translator for
+  RAICHU ships with muscadet and writes a native model, so a muscadet model
+  runs here by naming the engine: `system.simulate(params, engine="raichu")`.
+  See [Running a muscadet model](docs/guides/muscadet.md).
 - **Native RAMS post-processing**: feared events as targets, **minimal
   cut sequences** reduced from a recorded campaign, and the classical
   **importance measures** (Birnbaum, Fussell-Vesely, criticality,

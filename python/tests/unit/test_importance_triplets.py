@@ -13,23 +13,12 @@ import pytest
 
 import pyraichu
 
-from test_importance_modes import _external, _leaf, _load
+from test_importance_modes import _load
 
 
 def dotted_model():
     """`Φ = A1 ∨ (B ∧ C)`, every component and mode name dotted."""
-    objects = [
-        _external("fm.1", "P.A", 0.01, "ok"),
-        _external("fm.B", "P.B", 0.05, "ok"),
-        _external("fm.C", "P.C", 0.08, "ok"),
-        {
-            "type": "ObjEvent",
-            "name": "system_down",
-            "target": True,
-            "cond": [[_leaf("P.A", "ok")], [_leaf("P.B", "ok"), _leaf("P.C", "ok")]],
-        },
-    ]
-    return _load(objects, {"P.A": ["ok"], "P.B": ["ok"], "P.C": ["ok"]})
+    return _load("importance_dotted_triplets")
 
 
 def _importance(**kwargs):
