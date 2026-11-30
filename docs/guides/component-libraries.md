@@ -13,15 +13,16 @@ through it inhibits the process.
 
 ## The library
 
-A type is built from fragments of the embedded library `muscadet` and
-declares the modes it can suffer. The server's service output is dormant: it has no
-production condition and starts unproduced, so only a mode can start it.
+A type is built from fragments, named and parameterised pieces of
+behaviour, and declares the modes it can suffer. A library writes its own
+fragments, imports those of another library its owner supplies, or applies
+the generic ones of `std`, the one library shipped with the engine (time
+profiles, measures, thresholds, state exports, negations).
 
-`muscadet` holds the fragments that reproduce the muscadet knowledge base;
-the generic ones (time profiles, measures, thresholds, negations) are in
-`std`. Before 0.126.0 every fragment was in `std`, which still answers to
-the moved names by forwarding them to `muscadet` until the next major
-release.
+This library writes three fragments of boolean flows: an input fed by the
+outputs connected to it, an output produced under a condition, and a
+source with no condition. The server's service output is a dormant source:
+it starts unproduced, so only a mode can start it.
 
 ```python
 import pyraichu
@@ -33,30 +34,75 @@ def is_(component, attribute, value):
     return {"op": "cmp", "cmp": "eq", "lhs": attr(component, attribute),
             "rhs": {"op": "const", "value": {"kind": "bool", "value": value}}}
 
+def boolean(name, init):
+    return {"name": name, "kind": "bool", "init": {"kind": "bool", "value": init}}
+
+def write(attribute, value):
+    return {"name": f"update_{attribute}", "effects": [
+        {"target": {"component": "$self", "attribute": attribute}, "value": value}]}
+
+def fed(logic):
+    return {"op": "port_agg", "agg": logic, "port": {"component": "$self", "port": "${name}_in"}}
+
+# Delivered while produced and available.
+delivered = {"op": "bool", "bool_op": "and", "args": [
+    attr("$self", "${name}_prod_available"), attr("$self", "${name}_fed_available_out")]}
+out_port = {"name": "${name}_out", "dir": "out", "attr": "${name}_fed_out"}
+
+fragments = [
+    {"name": "flow_in",
+     "parameters": [{"name": "name", "kind": "string"},
+                    {"name": "logic", "kind": "enum", "values": ["all", "any"], "default": "all"}],
+     "body": {
+         "attributes": [boolean("${name}_fed_in", False)],
+         "ports": [{"name": "${name}_in", "dir": "in"}],
+         "propagations": [write("${name}_fed_in", fed({"$param": "logic"}))]}},
+    {"name": "flow_out",
+     "parameters": [{"name": "name", "kind": "string"},
+                    {"name": "needs", "kind": "string"}],
+     "body": {
+         "attributes": [boolean("${name}_fed_out", False),
+                        boolean("${name}_fed_available_out", True),
+                        boolean("${name}_prod_available", True)],
+         "ports": [out_port],
+         "propagations": [write("${name}_prod_available", attr("$self", "${needs}")),
+                          write("${name}_fed_out", delivered)]},
+     "targetable": [{"attribute": "${name}_fed_available_out", "rule": "any_cuts"}]},
+    {"name": "source_out",
+     "parameters": [{"name": "name", "kind": "string"},
+                    {"name": "prod_init", "kind": "bool", "default": True}],
+     "body": {
+         "attributes": [boolean("${name}_fed_out", False),
+                        boolean("${name}_fed_available_out", True),
+                        boolean("${name}_prod_available", {"$param": "prod_init"})],
+         "ports": [out_port],
+         "propagations": [write("${name}_fed_out", delivered)]},
+     "targetable": [{"attribute": "${name}_prod_available", "rule": {
+         "$choose": "prod_init", "cases": {"true": "any_cuts", "false": "any_activates"}}}]},
+]
+
 library = {
     "raichu_library": {"format": 1},
     "library": {
-        "name": "cyber", "version": "1.0.0", "imports": ["muscadet"],
+        "name": "cyber", "version": "1.0.0",
+        "fragments": fragments,
         "types": [
             {"name": "PowerSupply",
-             "uses": [{"fragment": "muscadet.bool_source_out", "with": {"name": "power"}}]},
+             "uses": [{"fragment": "source_out", "with": {"name": "power"}}]},
             {"name": "Server",
              "uses": [
-                 {"fragment": "muscadet.bool_flow_in", "with": {"name": "power"}},
-                 {"fragment": "muscadet.bool_flow_out",
-                  "with": {"name": "orange", "prod_cond": [["power_fed_in"]]}},
-                 {"fragment": "muscadet.bool_source_out",
-                  "with": {"name": "service", "prod_init": False}}],
+                 {"fragment": "flow_in", "with": {"name": "power"}},
+                 {"fragment": "flow_out", "with": {"name": "orange", "needs": "power_fed_in"}},
+                 {"fragment": "source_out", "with": {"name": "service", "prod_init": False}}],
              "modes": [
                  {"name": "escalation", "nature": "compromise"},
                  {"name": "service_exploit", "nature": "compromise",
                   "effects": [{"attribute": "service_prod_available", "value": True}]}]},
             {"name": "Process",
              "uses": [
-                 {"fragment": "muscadet.bool_flow_in", "with": {"name": "orange"}},
-                 {"fragment": "muscadet.bool_flow_in", "with": {"name": "service", "logic": "or"}},
-                 {"fragment": "muscadet.bool_flow_out",
-                  "with": {"name": "F1", "prod_cond": [["orange_fed_in"]]}}],
+                 {"fragment": "flow_in", "with": {"name": "orange"}},
+                 {"fragment": "flow_in", "with": {"name": "service", "logic": "any"}},
+                 {"fragment": "flow_out", "with": {"name": "F1", "needs": "orange_fed_in"}}],
              "modes": [
                  {"name": "inhibition", "nature": "compromise",
                   "condition": is_("$self", "service_fed_in", True),
@@ -66,12 +112,13 @@ library = {
 }
 ```
 
-`muscadet.bool_flow_out` makes `<name>_fed_available_out` targetable with the rule
-`any_cuts`, so the process's `inhibition` may cut `F1`;
-`muscadet.bool_source_out` makes the dormant `service_prod_available` targetable
-with `any_activates`, so `service_exploit` may start it. The process's
-catalogue says *when* `inhibition` can happen (once the service flow
-arrives), never *how fast*: the law belongs to the study.
+A fragment says which of its attributes a mode may target, and under which
+rule. `flow_out` makes `<name>_fed_available_out` targetable with
+`any_cuts`, so the process's `inhibition` may cut `F1`; `source_out` makes
+a dormant `<name>_prod_available` targetable with `any_activates`, so
+`service_exploit` may start the service. The process's catalogue says
+*when* `inhibition` can happen (once the service flow arrives), never *how
+fast*: the law belongs to the study.
 
 A library can be checked on its own, before any system uses it:
 
@@ -162,7 +209,7 @@ that produced it:
 
 ```python
 origin = model.provenance["attribute:Proc.F1_fed_available_out"]
-assert origin["fragment"] == "muscadet.bool_flow_out"
+assert origin["fragment"] == "cyber.flow_out"
 assert origin["type"] == "Process"
 origin = model.provenance["automaton:Srv.service_exploit"]
 assert (origin["document"], origin["pointer"], origin["nature"]) == ("study", "/study/modes/1", "compromise")
@@ -188,60 +235,58 @@ except pyraichu.ModelError as error:
 unquoted `on`, `off`, `yes` or `no` as a boolean, so quote a name spelled
 that way.
 
-## Continuous types
+## Fragments from another library
 
-The continuous fragments of `muscadet` build a conservative flow network out of
-component-local declarations: every output publishes, on each of its
-connections, what it can deliver and what it hands over, every input what
-it asks and the share it accepts, and a distribution operator splits the
-output over the claims. A type assembles them the way the boolean types
-above assemble theirs. Here a source of 2 per hour fills a tank of
-capacity 10 that nobody draws from:
+A library applies the fragments of another library by importing it and
+naming them `library.fragment`. The engine ships one library, `std`, which
+comes with the import; every other library is a document its owner
+supplies, handed to `load_system` beside the library the system binds.
+Here a library of parts, supplied by whoever maintains it, gives a lamp its
+switch, and `std` gives it the negation of the switch:
 
 ```python
-tank_library = {
+parts = {
     "raichu_library": {"format": 1},
     "library": {
-        "name": "tanks", "version": "1.0.0", "imports": ["muscadet"],
-        "types": [
-            {"name": "Source", "uses": [
-                {"fragment": "muscadet.continuous_flow_out", "with": {"name": "Q"}},
-                {"fragment": "muscadet.continuous_source", "with": {"name": "Q", "rate": 2.0}}]},
-            {"name": "Tank", "uses": [
-                {"fragment": "muscadet.continuous_flow_in", "with": {"name": "Q", "demand": 2.0}},
-                {"fragment": "muscadet.volume_flow",
-                 "with": {"volume": "tank", "flow": "Q", "capacity": 10.0, "demand": 2.0}},
-                {"fragment": "muscadet.volume_outlet",
-                 "with": {"volume": "tank", "flow": "Q", "rate": 2.0, "empty_automaton": "tank_bounds"}},
-                {"fragment": "muscadet.continuous_flow_out",
-                 "with": {"name": "Q", "held": True, "empty_automaton": "tank_bounds"}},
-                {"fragment": "muscadet.volume_total",
-                 "with": {"volume": "tank", "flows": ["Q"], "capacity": 10.0}}]},
-        ],
+        "name": "parts", "version": "2.3.0",
+        "fragments": [{"name": "switch", "body": {"attributes": [boolean("on", True)]}}],
     },
 }
-tank_system = {
+lamps = {
+    "raichu_library": {"format": 1},
+    "library": {
+        "name": "lamps", "version": "1.0.0", "imports": ["parts", "std"],
+        "types": [{"name": "Lamp", "uses": [
+            {"fragment": "parts.switch"},
+            {"fragment": "std.bool_not", "with": {"of": "on"}}]}],
+    },
+}
+room = {
     "raichu_system": {"format": 1},
-    "system": {
-        "name": "filling", "library": {"name": "tanks", "version": "1.0.0"},
-        "instances": [{"name": "S", "type": "Source"}, {"name": "T", "type": "Tank"}],
-        "connections": [{"from": "S.Q_out", "to": "T.Q_in"}],
-        "indicators": [{"name": "content", "target": "attribute",
-                        "attr": {"component": "T", "attribute": "tank_content"}}],
-    },
+    "system": {"name": "room", "library": {"name": "lamps", "version": "1.0.0"},
+               "instances": [{"name": "L", "type": "Lamp"}]},
 }
-tank_model = pyraichu.load_system(tank_system, [tank_library])
-run = pyraichu.simulate(tank_model, t_max=8.0, samples=[0.0, 2.0, 4.0, 6.0, 8.0])
-assert [round(v, 9) for _, v in run.samples["content"]] == [0.0, 4.0, 8.0, 10.0, 10.0]
-full = [e.time for e in run.events if e.transition == "T.tank_bounds.tank_reach_full"]
-assert abs(full[0] - 5.0) < 1e-9
+lamp = pyraichu.load_system(room, [lamps, parts])
+assert lamp.provenance["attribute:L.on"]["fragment"] == "parts.switch"
+assert lamp.provenance["attribute:L.on_not"]["fragment"] == "std.bool_not"
+try:
+    pyraichu.load_system(room, [lamps])
+except pyraichu.ModelError as error:
+    assert "imports `parts`, which is not available" in str(error)
 ```
 
-The engine derives the order in which the network's equations are swept
-from what each one reads, so a library author never writes one; the
-per-connection quantities are [port equations](../reference/model-schema.md#port-equation)
-of the fragments. The [format reference](../reference/library-format.md#the-embedded-libraries)
-lists every continuous fragment.
+This is how a project shares its fragments across type libraries: muscadet
+carries the library of its boolean and continuous flows, logic gates,
+volumes and rule sets, and supplies it to the engine with the libraries
+that import it. No library name but `std` is reserved.
+
+A fragment that writes a stand-in for "unbounded" (a capacity nobody
+bounded) declares that magnitude as its `unbounded_rate`; a system applying
+it then carries the magnitude as its model's
+[unbounded rate](../reference/model-schema.md#unbounded-rate), and the
+engine refuses an integrated rate reaching it. The
+[format reference](../reference/library-format.md#the-embedded-library)
+lists the fragments of `std` and states both rules.
 
 ## Published examples written as libraries
 
@@ -251,7 +296,7 @@ exactly as the page's flat model:
 
 | Example | Types | What the library shows |
 |---|---|---|
-| [Two-out-of-three pumps](../examples/two-out-of-three.md) | `Pump`, `Voter` | a failure mode on the type with its laws in the study, k-out-of-n with `muscadet.bool_flow_in` |
+| [Two-out-of-three pumps](../examples/two-out-of-three.md) | `Pump`, `Voter` | a failure mode on the type with its laws in the study, a k-out-of-n input written as a library-local fragment |
 | [Heated room](../examples/heated-room.md) | `Heater`, `Room` | two instances of one type differing by parameters, a neighbour's temperature read through a port |
 | [Heated tank](../examples/heated-tank.md) | `Pump`, `Valve`, `Tank` | two types built on one library-local fragment, a failure rate reading a port |
 | [Hydrogen installation](../examples/h2-installation.md) | six equipment types | a shared `health` fragment, explicit equations ordered by the expander |

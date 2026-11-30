@@ -2,6 +2,8 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+mod support;
+
 use raichu_core::{CompiledModel, Engine, EngineConfig};
 use raichu_expr::Value as V;
 use raichu_library::{
@@ -479,19 +481,18 @@ fn two_catalogued_modes_with_one_name_are_refused() {
 // ---- on-demand laws -------------------------------------------------------
 
 fn backup_library() -> Library {
-    library(
-        json!({"name": "standby", "version": "1.0.0", "imports": ["std"], "types": [
-            {"name": "Command",
-             "uses": [{"fragment": "std.bool_source_out", "with": {"name": "ctrl"}}],
-             "modes": [{"name": "lost", "nature": "failure", "effects": [{"attribute": "ctrl_fed_available_out", "value": false}]}]},
-            {"name": "Backup",
-             "uses": [
-                {"fragment": "std.bool_flow_in", "with": {"name": "ctrl"}},
-                {"fragment": "std.bool_source_out", "with": {"name": "elec"}}
-             ],
-             "modes": [{"name": "refusal", "nature": "failure", "effects": [{"attribute": "elec_fed_available_out", "value": false}]}]}
-        ]}),
-    )
+    library(json!({"name": "standby", "version": "1.0.0",
+    "fragments": support::signal_fragments(), "types": [
+        {"name": "Command",
+         "uses": [{"fragment": "signal_out", "with": {"name": "ctrl"}}],
+         "modes": [{"name": "lost", "nature": "failure", "effects": [{"attribute": "ctrl_fed_available_out", "value": false}]}]},
+        {"name": "Backup",
+         "uses": [
+            {"fragment": "signal_in", "with": {"name": "ctrl"}},
+            {"fragment": "signal_out", "with": {"name": "elec"}}
+         ],
+         "modes": [{"name": "refusal", "nature": "failure", "effects": [{"attribute": "elec_fed_available_out", "value": false}]}]}
+    ]}))
 }
 
 fn backup_system() -> SystemModel {
@@ -721,15 +722,16 @@ fn a_repair_condition_without_a_repair_law_is_refused() {
 /// the cut before any draw.
 fn pulse_library() -> Library {
     library(json!({
-        "name": "pulse", "version": "1.0.0", "imports": ["std"],
+        "name": "pulse", "version": "1.0.0",
+        "fragments": support::signal_fragments(),
         "types": [
             {"name": "Train",
-             "uses": [{"fragment": "std.bool_source_out", "with": {"name": "present", "fed_available_init": false}}],
+             "uses": [{"fragment": "signal_out", "with": {"name": "present", "available": false}}],
              "modes": [{"name": "passage", "nature": "failure", "effects": [{"attribute": "present_fed_available_out", "value": true}]}]},
             {"name": "Detector",
              "uses": [
-                {"fragment": "std.bool_flow_in", "with": {"name": "present"}},
-                {"fragment": "std.bool_source_out", "with": {"name": "seen", "fed_available_init": false}}
+                {"fragment": "signal_in", "with": {"name": "present"}},
+                {"fragment": "signal_out", "with": {"name": "seen", "available": false}}
              ],
              "modes": [{"name": "detection", "nature": "failure", "effects": [{"attribute": "seen_fed_available_out", "value": true}]}]}
         ]

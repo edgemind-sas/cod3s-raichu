@@ -5,17 +5,199 @@
   "library": {
     "name": "two_out_of_three",
     "version": "1.0.0",
-    "imports": [
-      "muscadet"
+    "description": "The two-out-of-three pumps example as a component type library: a pump that can fail, and a voter that keeps the service up while at least k of its inputs are fed. The library is self-contained: it defines the two fragments its types apply.",
+    "fragments": [
+      {
+        "name": "source_out",
+        "description": "A boolean output `<name>`: the attribute `<name>_fed_out` on the out port `<name>_out`, true while the source produces (`<name>_prod_available`) and the output is available (`<name>_fed_available_out`). Nothing in the type writes either of the two, so a mode may cut them.",
+        "parameters": [
+          {
+            "name": "name",
+            "kind": "string",
+            "description": "Flow name."
+          }
+        ],
+        "body": {
+          "attributes": [
+            {
+              "name": "${name}_fed_out",
+              "kind": "bool",
+              "init": {
+                "kind": "bool",
+                "value": false
+              }
+            },
+            {
+              "name": "${name}_fed_available_out",
+              "kind": "bool",
+              "init": {
+                "kind": "bool",
+                "value": true
+              }
+            },
+            {
+              "name": "${name}_prod_available",
+              "kind": "bool",
+              "init": {
+                "kind": "bool",
+                "value": true
+              }
+            }
+          ],
+          "ports": [
+            {
+              "name": "${name}_out",
+              "dir": "out",
+              "attr": "${name}_fed_out"
+            }
+          ],
+          "propagations": [
+            {
+              "name": "update_${name}_fed_out",
+              "effects": [
+                {
+                  "target": {
+                    "component": "$self",
+                    "attribute": "${name}_fed_out"
+                  },
+                  "value": {
+                    "op": "bool",
+                    "bool_op": "and",
+                    "args": [
+                      {
+                        "op": "attr",
+                        "attr": {
+                          "component": "$self",
+                          "attribute": "${name}_prod_available"
+                        }
+                      },
+                      {
+                        "op": "attr",
+                        "attr": {
+                          "component": "$self",
+                          "attribute": "${name}_fed_available_out"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "targetable": [
+          {
+            "attribute": "${name}_fed_available_out",
+            "rule": "any_cuts"
+          },
+          {
+            "attribute": "${name}_prod_available",
+            "rule": "any_cuts"
+          }
+        ]
+      },
+      {
+        "name": "k_of_n_in",
+        "description": "A boolean input `<name>`: an in port `<name>_in` and the attribute `<name>_fed_in`, true while at least `k` of the connected outputs deliver.",
+        "parameters": [
+          {
+            "name": "name",
+            "kind": "string",
+            "description": "Flow name."
+          },
+          {
+            "name": "k",
+            "kind": "integer",
+            "default": 1,
+            "description": "How many connected outputs must deliver."
+          }
+        ],
+        "body": {
+          "attributes": [
+            {
+              "name": "${name}_fed_in",
+              "kind": "bool",
+              "init": {
+                "kind": "bool",
+                "value": false
+              }
+            }
+          ],
+          "ports": [
+            {
+              "name": "${name}_in",
+              "dir": "in"
+            }
+          ],
+          "propagations": [
+            {
+              "name": "update_${name}_fed_in",
+              "effects": [
+                {
+                  "target": {
+                    "component": "$self",
+                    "attribute": "${name}_fed_in"
+                  },
+                  "value": {
+                    "op": "bool",
+                    "bool_op": "and",
+                    "args": [
+                      {
+                        "op": "cmp",
+                        "cmp": "ge",
+                        "lhs": {
+                          "op": "port_agg",
+                          "port": {
+                            "component": "$self",
+                            "port": "${name}_in"
+                          },
+                          "agg": "sum"
+                        },
+                        "rhs": {
+                          "op": "const",
+                          "value": {
+                            "kind": "int",
+                            "value": {
+                              "$param": "k"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "op": "cmp",
+                        "cmp": "ge",
+                        "lhs": {
+                          "op": "port_agg",
+                          "port": {
+                            "component": "$self",
+                            "port": "${name}_in"
+                          },
+                          "agg": "count"
+                        },
+                        "rhs": {
+                          "op": "const",
+                          "value": {
+                            "kind": "int",
+                            "value": 1
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
     ],
-    "description": "The two-out-of-three pumps example as a component type library: a pump that can fail, and a voter that keeps the service up while at least k of its inputs are fed.",
     "types": [
       {
         "name": "Pump",
         "description": "A pump delivering water. Its failure mode cuts the delivery; the study says how fast it occurs and is repaired.",
         "uses": [
           {
-            "fragment": "muscadet.bool_source_out",
+            "fragment": "source_out",
             "with": {
               "name": "water"
             }
@@ -47,10 +229,9 @@
         ],
         "uses": [
           {
-            "fragment": "muscadet.bool_flow_in",
+            "fragment": "k_of_n_in",
             "with": {
               "name": "water",
-              "logic": "k",
               "k": {
                 "$param": "k"
               }

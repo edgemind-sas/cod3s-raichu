@@ -94,6 +94,10 @@ pub(crate) struct ExpandedInstance {
     pub catalogue: Vec<(CatalogueMode, Origin)>,
     /// Element path -> origin, for every element of the component.
     pub provenance: Vec<(String, Origin)>,
+    /// The fragments the instance applies, at any depth, that declare an
+    /// unbounded magnitude: qualified name (`library.fragment`) and
+    /// magnitude, in application order.
+    pub unbounded: Vec<(String, f64)>,
 }
 
 /// The libraries an expansion may draw on, with the one the system binds.
@@ -138,6 +142,9 @@ struct Piece {
     parts: BodyParts,
     targetable: Vec<(Targetable, Origin)>,
     origins: Vec<(Category, String, Origin)>,
+    /// Applied fragments declaring an unbounded magnitude (see
+    /// [`ExpandedInstance::unbounded`]).
+    unbounded: Vec<(String, f64)>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -269,6 +276,7 @@ fn merge(into: &mut Piece, other: Piece, ctx: &Ctx<'_>) -> Result<(), ExpandErro
     into.parts.allocations.extend(parts.allocations);
     into.targetable.extend(other.targetable);
     into.origins.extend(other.origins);
+    into.unbounded.extend(other.unbounded);
     Ok(())
 }
 
@@ -305,6 +313,7 @@ fn own_piece(
         parts,
         targetable,
         origins,
+        unbounded: Vec::new(),
     })
 }
 
@@ -369,6 +378,7 @@ fn used_pieces(
             &fragment_ctx,
         )?;
         let fragment_origin = origin.through_fragment(&qualified, &library.name);
+        let declared = fragment.unbounded_rate.map(|m| (qualified.clone(), m));
         stack.push(qualified);
         let mut piece = own_piece(
             &fragment.body,
@@ -378,6 +388,7 @@ fn used_pieces(
             &fragment_pointer,
             &fragment_origin,
         )?;
+        piece.unbounded.extend(declared);
         for inner in used_pieces(
             set,
             library,
@@ -611,5 +622,6 @@ pub(crate) fn instantiate(
         targetable: piece.targetable,
         catalogue,
         provenance,
+        unbounded: piece.unbounded,
     })
 }

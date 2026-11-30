@@ -1,40 +1,53 @@
 //! The unbounded-rate guard of an expanded model.
 //!
-//! The muscadet plugin declares `unbounded_rate` on every model whose system
-//! declares a continuous flow, so the engine refuses by name any integrated
-//! rate reaching the magnitude the layer writes for "unbounded". A model
-//! expanded from documents applying the continuous flow fragments
-//! is the same network and must carry the same guard; a hand-written system
-//! may state its own magnitude.
+//! A fragment may declare the magnitude it writes for "unbounded"
+//! (`unbounded_rate`). A system with an instance applying such a fragment,
+//! directly or through another fragment, carries that magnitude as the
+//! model's `unbounded_rate`, so the engine refuses by name an integrated
+//! rate reaching it. The rule reads what the fragments declare, never
+//! their names; a system applying none states its own magnitude, or none.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use raichu_library::{expand, muscadet_library, parse_library, parse_system, STD_UNBOUNDED_RATE};
+use raichu_library::{
+    check_library, expand, parse_library, parse_system, ExpandError, Library, SystemModel,
+    TypeCheck,
+};
 use serde_json::{json, Value};
 
-fn library() -> raichu_library::Library {
-    parse_library(&library_document().to_string()).unwrap()
+/// The magnitude the fixture fragments declare.
+const HUGE: f64 = 1.0e30;
+
+fn library(body: Value) -> Library {
+    parse_library(&json!({"raichu_library": {"format": 1}, "library": body}).to_string()).unwrap()
 }
 
-fn library_document() -> Value {
-    json!({"raichu_library": {"format": 1}, "library": {
-    "name": "plant", "version": "1.0.0", "imports": ["std"],
+fn level(name: &str) -> Value {
+    json!({"attributes": [{"name": name, "kind": "float", "init": {"kind": "float", "value": 0.0}}]})
+}
+
+/// `tank` declares a magnitude and `gauge` none; `wrapped` applies `tank`
+/// and `bare` declares the magnitude with an empty body, applying `gauge`.
+fn plant() -> Library {
+    library(json!({"name": "plant", "version": "1.0.0",
+    "fragments": [
+        {"name": "tank", "unbounded_rate": HUGE, "body": level("content")},
+        {"name": "gauge", "body": level("reading")},
+        {"name": "wrapped", "uses": [{"fragment": "tank"}]},
+        {"name": "bare", "unbounded_rate": HUGE, "uses": [{"fragment": "gauge"}]}],
     "types": [
-        {"name": "Source", "uses": [
-            {"fragment": "std.continuous_flow_out", "with": {"name": "Q"}},
-            {"fragment": "std.continuous_source", "with": {"name": "Q", "rate": 2.0}}]},
-        {"name": "Sink", "uses": [
-            {"fragment": "std.continuous_flow_in", "with": {"name": "Q", "demand": 2.0}},
-            {"fragment": "std.continuous_sink", "with": {"name": "Q", "demand": 2.0}}]},
-        {"name": "Switch", "uses": [
-            {"fragment": "std.bool_source_out", "with": {"name": "power"}}]}
-    ]}})
+        {"name": "Tank", "uses": [{"fragment": "tank"}]},
+        {"name": "Gauge", "uses": [{"fragment": "gauge"}]},
+        {"name": "Wrapped", "uses": [{"fragment": "wrapped"}]},
+        {"name": "Bare", "uses": [{"fragment": "bare"}]},
+        {"name": "Plain", "body": level("x")}
+    ]}))
 }
 
-fn system(instances: Value, connections: Value, extra: Value) -> raichu_library::SystemModel {
+fn system_of(library: &str, instances: Value, extra: Value) -> SystemModel {
     let mut body = json!({
-        "name": "net", "library": {"name": "plant", "version": "1.0.0"},
-        "instances": instances, "connections": connections,
+        "name": "net", "library": {"name": library, "version": "1.0.0"},
+        "instances": instances,
     });
     for (key, value) in extra.as_object().unwrap() {
         body[key] = value.clone();
@@ -42,118 +55,166 @@ fn system(instances: Value, connections: Value, extra: Value) -> raichu_library:
     parse_system(&json!({"raichu_system": {"format": 1}, "system": body}).to_string()).unwrap()
 }
 
+fn one(type_name: &str, extra: Value) -> SystemModel {
+    system_of("plant", json!([{"name": "A", "type": type_name}]), extra)
+}
+
+fn declared(system: &SystemModel) -> Option<f64> {
+    expand(&[plant()], system, None)
+        .unwrap()
+        .model
+        .unbounded_rate
+}
+
 #[test]
-fn a_continuous_network_declares_the_standard_magnitude() {
-    let system = system(
-        json!([{"name": "S", "type": "Source"}, {"name": "C", "type": "Sink"}]),
-        json!([{"from": "S.Q_out", "to": "C.Q_in"}]),
+fn the_field_is_read_written_back_and_absent_by_default() {
+    let plant = plant();
+    assert_eq!(plant.fragments[0].unbounded_rate, Some(HUGE));
+    assert_eq!(plant.fragments[1].unbounded_rate, None);
+    let written = serde_json::to_value(&plant).unwrap();
+    assert_eq!(written["fragments"][0]["unbounded_rate"], json!(HUGE));
+    assert!(written["fragments"][1].get("unbounded_rate").is_none());
+}
+
+#[test]
+fn a_system_applying_no_declaring_fragment_declares_nothing() {
+    assert_eq!(declared(&one("Gauge", json!({}))), None);
+    assert_eq!(declared(&one("Plain", json!({}))), None);
+}
+
+#[test]
+fn a_system_applying_no_declaring_fragment_states_its_own_magnitude() {
+    assert_eq!(
+        declared(&one("Gauge", json!({"unbounded_rate": 1.0e20}))),
+        Some(1.0e20)
+    );
+}
+
+#[test]
+fn an_instance_applying_a_declaring_fragment_declares_its_magnitude() {
+    assert_eq!(declared(&one("Tank", json!({}))), Some(HUGE));
+}
+
+/// One declaring instance among others is enough.
+#[test]
+fn one_declaring_instance_among_others_declares_it() {
+    let system = system_of(
+        "plant",
+        json!([{"name": "G", "type": "Gauge"}, {"name": "T", "type": "Tank"}, {"name": "P", "type": "Plain"}]),
         json!({}),
     );
-    let model = expand(&[library()], &system, None).unwrap().model;
-    assert_eq!(model.unbounded_rate, Some(STD_UNBOUNDED_RATE));
+    assert_eq!(declared(&system), Some(HUGE));
 }
 
-/// The `muscadet` spelling of the continuous fragments, which the
-/// converter and the published examples apply, carries the guard too.
 #[test]
-fn a_network_applying_muscadet_by_name_declares_it_too() {
-    let text = library_document()
-        .to_string()
-        .replace("\"std.", "\"muscadet.")
-        .replace("\"imports\":[\"std\"]", "\"imports\":[\"muscadet\"]");
-    let library = parse_library(&text).unwrap();
-    assert_eq!(library.imports, ["muscadet"]);
-    let system = system(
-        json!([{"name": "S", "type": "Source"}, {"name": "C", "type": "Sink"}]),
-        json!([{"from": "S.Q_out", "to": "C.Q_in"}]),
+fn a_fragment_applied_through_another_fragment_declares_it_too() {
+    assert_eq!(declared(&one("Wrapped", json!({}))), Some(HUGE));
+}
+
+/// The declaration belongs to the application, not to what the fragment
+/// builds: a declaring fragment with an empty body of its own counts.
+#[test]
+fn a_declaring_fragment_with_an_empty_body_declares_it_too() {
+    assert_eq!(declared(&one("Bare", json!({}))), Some(HUGE));
+}
+
+#[test]
+fn a_system_stating_the_declared_magnitude_keeps_it() {
+    assert_eq!(
+        declared(&one("Tank", json!({"unbounded_rate": HUGE}))),
+        Some(HUGE)
+    );
+}
+
+#[test]
+fn a_system_stating_another_magnitude_is_refused_naming_the_fragment() {
+    let error = expand(
+        &[plant()],
+        &one("Tank", json!({"unbounded_rate": 1.0e20})),
+        None,
+    )
+    .unwrap_err();
+    assert_eq!(error.pointer, "/system/unbounded_rate");
+    let text = error.to_string();
+    assert!(text.contains("fragment `plant.tank`"), "{text}");
+    assert!(text.contains("1e20") && text.contains("1e30"), "{text}");
+    assert!(text.contains("state that one or none"), "{text}");
+}
+
+/// `shop` imports `plant` and another library declaring another magnitude.
+fn two_libraries(other_magnitude: f64) -> [Library; 3] {
+    let other = library(json!({"name": "other", "version": "2.0.0",
+        "fragments": [{"name": "pool", "unbounded_rate": other_magnitude, "body": level("depth")}]}));
+    let shop = library(
+        json!({"name": "shop", "version": "1.0.0", "imports": ["plant", "other"],
+        "types": [
+            {"name": "Tank", "uses": [{"fragment": "plant.wrapped"}]},
+            {"name": "Pool", "uses": [{"fragment": "other.pool"}]}]}),
+    );
+    [shop, plant(), other]
+}
+
+fn shop_system() -> SystemModel {
+    system_of(
+        "shop",
+        json!([{"name": "T", "type": "Tank"}, {"name": "P", "type": "Pool"}]),
         json!({}),
-    );
-    let model = expand(&[library], &system, None).unwrap().model;
-    assert_eq!(model.unbounded_rate, Some(STD_UNBOUNDED_RATE));
-}
-
-/// A consumer alone is a continuous network for the plugin too: its system
-/// declares a continuous flow, supplier or not.
-#[test]
-fn a_lone_continuous_input_declares_it_too() {
-    let system = system(json!([{"name": "C", "type": "Sink"}]), json!([]), json!({}));
-    let model = expand(&[library()], &system, None).unwrap().model;
-    assert_eq!(model.unbounded_rate, Some(STD_UNBOUNDED_RATE));
+    )
 }
 
 #[test]
-fn a_lone_continuous_output_declares_it_too() {
-    let system = system(
-        json!([{"name": "S", "type": "Source"}]),
-        json!([]),
-        json!({}),
-    );
-    let model = expand(&[library()], &system, None).unwrap().model;
-    assert_eq!(model.unbounded_rate, Some(STD_UNBOUNDED_RATE));
+fn fragments_of_two_libraries_agreeing_on_the_magnitude_declare_it() {
+    let model = expand(&two_libraries(HUGE), &shop_system(), None)
+        .unwrap()
+        .model;
+    assert_eq!(model.unbounded_rate, Some(HUGE));
 }
 
 #[test]
-fn a_discrete_system_declares_nothing() {
-    let system = system(
-        json!([{"name": "P", "type": "Switch"}]),
-        json!([]),
-        json!({}),
-    );
-    let model = expand(&[library()], &system, None).unwrap().model;
-    assert_eq!(model.unbounded_rate, None);
+fn fragments_declaring_different_magnitudes_are_refused_naming_both() {
+    let text = expand(&two_libraries(1.0e25), &shop_system(), None)
+        .unwrap_err()
+        .to_string();
+    for part in ["`plant.tank`", "`other.pool`", "1e30", "1e25"] {
+        assert!(text.contains(part), "{part} missing from: {text}");
+    }
 }
 
+/// The rule the core applies to a model's own `unbounded_rate`: finite
+/// and positive.
 #[test]
-fn a_hand_written_system_states_its_own_magnitude() {
-    let system = system(
-        json!([{"name": "P", "type": "Switch"}]),
-        json!([]),
-        json!({"unbounded_rate": 1.0e20}),
-    );
-    let model = expand(&[library()], &system, None).unwrap().model;
-    assert_eq!(model.unbounded_rate, Some(1.0e20));
+fn an_invalid_magnitude_is_refused_when_the_library_is_read() {
+    for value in [json!(0.0), json!(-1.0e30)] {
+        let document = json!({"raichu_library": {"format": 1}, "library": {
+            "name": "plant", "version": "1.0.0",
+            "fragments": [{"name": "ok"}, {"name": "tank", "unbounded_rate": value}]}});
+        let error: ExpandError = parse_library(&document.to_string()).unwrap_err();
+        assert_eq!(error.pointer, "/library/fragments/1/unbounded_rate");
+        assert!(
+            error.message.contains("`plant.tank`") && error.message.contains("finite and positive"),
+            "{error}"
+        );
+    }
+    let text = json!({"raichu_library": {"format": 1}, "library": {
+        "name": "plant", "version": "1.0.0",
+        "fragments": [{"name": "tank", "unbounded_rate": "huge"}]}})
+    .to_string();
+    let error = parse_library(&text).unwrap_err();
+    assert!(error.pointer.ends_with("/unbounded_rate"), "{error}");
 }
 
+/// A library built in code skips the reader: the expansion, and so
+/// `check_library`, applies the same rule.
 #[test]
-fn a_continuous_network_keeps_the_magnitude_it_states_when_it_is_the_standard_one() {
-    let system = system(
-        json!([{"name": "C", "type": "Sink"}]),
-        json!([]),
-        json!({"unbounded_rate": STD_UNBOUNDED_RATE}),
-    );
-    let model = expand(&[library()], &system, None).unwrap().model;
-    assert_eq!(model.unbounded_rate, Some(STD_UNBOUNDED_RATE));
-}
-
-#[test]
-fn a_magnitude_contradicting_the_standard_fragments_is_refused() {
-    let system = system(
-        json!([{"name": "C", "type": "Sink"}]),
-        json!([]),
-        json!({"unbounded_rate": 1.0e20}),
-    );
-    let error = expand(&[library()], &system, None).unwrap_err().to_string();
-    assert!(error.contains("unbounded_rate"), "{error}");
-    assert!(error.contains("1e20") && error.contains("1e30"), "{error}");
-}
-
-/// The magnitude the expander declares is the one the embedded volume
-/// writes for a ceiling nobody set: two spellings of one number would let
-/// the guard pass a rate the volume reports as unbounded.
-#[test]
-fn the_declared_magnitude_is_the_one_the_volume_writes() {
-    let text = serde_json::to_string(&muscadet_library().unwrap()).unwrap();
-    let written: Vec<f64> = text
-        .split(|c: char| !(c.is_ascii_digit() || c == '.' || c == 'e' || c == '+' || c == '-'))
-        .filter_map(|token| token.parse::<f64>().ok())
-        .filter(|value| *value >= 1.0e15)
-        .collect();
-    assert!(
-        !written.is_empty(),
-        "muscadet writes no unbounded magnitude"
-    );
-    assert!(
-        written.iter().all(|v| *v == STD_UNBOUNDED_RATE),
-        "{written:?}"
-    );
+fn an_invalid_magnitude_is_refused_by_the_expansion_and_by_check_library() {
+    let mut plant = plant();
+    plant.fragments[0].unbounded_rate = Some(f64::INFINITY);
+    let error = expand(&[plant.clone()], &one("Plain", json!({})), None).unwrap_err();
+    assert_eq!(error.pointer, "/library/fragments/0/unbounded_rate");
+    for (name, outcome) in check_library(&plant, &[]) {
+        let TypeCheck::Invalid(errors) = outcome else {
+            panic!("type `{name}` passed with an infinite magnitude");
+        };
+        assert!(errors[0].message.contains("`plant.tank`"), "{}", errors[0]);
+    }
 }

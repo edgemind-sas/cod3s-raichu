@@ -113,7 +113,7 @@ pub struct Parameter {
 #[serde(deny_unknown_fields)]
 pub struct Use {
     /// Fragment name: local (`gate`) or from an imported library
-    /// (`muscadet.bool_flow_out`).
+    /// (`std.state_out`).
     pub fragment: String,
     /// Parameter values of the fragment; a value may itself be a template
     /// of the enclosing type (`{"$param": "name"}`, `"${name}_in"`).
@@ -146,6 +146,15 @@ pub struct Fragment {
         schemars(with = "Vec<crate::instantiate::Targetable>")
     )]
     pub targetable: Value,
+    /// The magnitude this fragment writes for "unbounded" (the ceiling of
+    /// a capacity nobody set, the demand of an input nobody bounded),
+    /// finite and positive. A system with an instance that applies the
+    /// fragment, directly or through another fragment, declares it as the
+    /// expanded model's `unbounded_rate`, so the engine refuses by name an
+    /// integrated rate reaching it instead of integrating it. Absent (the
+    /// default), the fragment reserves no magnitude.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unbounded_rate: Option<f64>,
     /// Free text for the reader of the library.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
@@ -316,9 +325,10 @@ pub struct SystemModel {
     #[cfg_attr(feature = "schema", schemars(with = "Vec<raichu_model::FmuUnit>"))]
     pub fmu_units: Vec<Value>,
     /// The model's `unbounded_rate`: the magnitude no integrated rate may
-    /// reach. A system applying the continuous flow fragments of
-    /// `muscadet` gets their magnitude without stating it, and may state only that
-    /// one; any other system declares none unless it states it here.
+    /// reach. A system applying a fragment that declares one (the
+    /// fragment's own `unbounded_rate`) gets that magnitude without
+    /// stating it, and may state only that one; any other system declares
+    /// none unless it states it here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unbounded_rate: Option<f64>,
     /// Free text.
@@ -890,10 +900,33 @@ pub fn parse_library(text: &str) -> Result<Library, ExpandError> {
             ));
         }
     }
+    check_unbounded_rates(&library)?;
     for (i, ty) in library.types.iter().enumerate() {
         named(kind, "type", format!("/library/types/{i}/name"), &ty.name)?;
     }
     Ok(library)
+}
+
+/// Refuses a fragment of `library` whose `unbounded_rate` is not finite
+/// and positive: the rule the core applies to a model's own
+/// (`ModelError::UnboundedRateInvalid`), applied where the magnitude is
+/// written.
+pub(crate) fn check_unbounded_rates(library: &Library) -> Result<(), ExpandError> {
+    for (i, fragment) in library.fragments.iter().enumerate() {
+        if let Some(value) = fragment.unbounded_rate {
+            if !(value.is_finite() && value > 0.0) {
+                return Err(ExpandError::new(
+                    DocumentKind::Library,
+                    format!("/library/fragments/{i}/unbounded_rate"),
+                    format!(
+                        "fragment `{}.{}` declares the unbounded rate {value}: it must be finite and positive, the magnitude no integrated rate may reach",
+                        library.name, fragment.name
+                    ),
+                ));
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Parses a system document.

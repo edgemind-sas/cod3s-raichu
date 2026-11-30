@@ -4843,6 +4843,14 @@
           },
           "type": "array"
         },
+        "unbounded_rate": {
+          "description": "The magnitude this fragment writes for \"unbounded\" (the ceiling of\na capacity nobody set, the demand of an input nobody bounded),\nfinite and positive. A system with an instance that applies the\nfragment, directly or through another fragment, declares it as the\nexpanded model's `unbounded_rate`, so the engine refuses by name an\nintegrated rate reaching it instead of integrating it. Absent (the\ndefault), the fragment reserves no magnitude.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "uses": {
           "default": [],
           "description": "Fragments this fragment applies.",
@@ -7377,7 +7385,7 @@
       "description": "The application of a fragment inside a type or another fragment.",
       "properties": {
         "fragment": {
-          "description": "Fragment name: local (`gate`) or from an imported library\n(`muscadet.bool_flow_out`).",
+          "description": "Fragment name: local (`gate`) or from an imported library\n(`std.state_out`).",
           "type": "string"
         },
         "with": {

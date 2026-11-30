@@ -20,7 +20,8 @@ pub enum TypeCheck {
 /// Checks every type of `library` without a system: each type is expanded
 /// once with its defaults, and once more per value of each of its enum
 /// parameters, against the other libraries in `libraries` (the standard
-/// library is added when imported).
+/// library is added when imported; any other imported library must be
+/// among them).
 pub fn check_library(library: &Library, libraries: &[Library]) -> Vec<(String, TypeCheck)> {
     let mut available: Vec<Library> = libraries
         .iter()

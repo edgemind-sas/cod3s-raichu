@@ -253,9 +253,12 @@ def derive_evaluation_order(model: Document) -> list[dict[str, str]] | None:
 
 
 def embedded_library(name: str) -> dict[str, Any]:
-    """A library shipped with this engine, by name (``"std"`` or ``"muscadet"``), as a
-    library document; :class:`ModelError` naming the embedded libraries
-    for an unknown name."""
+    """A library shipped with this engine, by name, as a library document.
+    The engine ships one library, ``"std"``; any other name raises
+    :class:`ModelError` naming the embedded libraries. A library the engine
+    does not ship is supplied by its owner, as a document, to
+    :func:`expand_documents`, :func:`load_system` and
+    :func:`check_library`."""
     return json.loads(embedded_library_json(name))
 
 
