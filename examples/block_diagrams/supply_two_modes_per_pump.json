@@ -1,0 +1,1064 @@
+{
+  "name": "two_modes",
+  "components": [
+    {
+      "name": "pump_A",
+      "attributes": [
+        {
+          "name": "sealed",
+          "kind": "bool",
+          "init": {
+            "kind": "bool",
+            "value": true
+          }
+        },
+        {
+          "name": "turning",
+          "kind": "bool",
+          "init": {
+            "kind": "bool",
+            "value": true
+          }
+        }
+      ],
+      "automata": [
+        {
+          "name": "seal_leak",
+          "states": [
+            "seal_leak__rep",
+            "seal_leak__occ"
+          ],
+          "init": "seal_leak__rep",
+          "transitions": [
+            {
+              "name": "seal_leak__occ",
+              "source": "seal_leak__rep",
+              "targets": [
+                "seal_leak__occ"
+              ],
+              "guard": {
+                "op": "cmp",
+                "cmp": "eq",
+                "lhs": {
+                  "op": "attr",
+                  "attr": {
+                    "component": "seal_leak",
+                    "attribute": "ctrl_seal_leak_pump_A"
+                  }
+                },
+                "rhs": {
+                  "op": "const",
+                  "value": {
+                    "kind": "bool",
+                    "value": true
+                  }
+                }
+              },
+              "monitored": true,
+              "cycle_group": "seal_leak",
+              "kind": "failure",
+              "distrib": "delay",
+              "time": 0.0
+            },
+            {
+              "name": "seal_leak__rep",
+              "source": "seal_leak__occ",
+              "targets": [
+                "seal_leak__rep"
+              ],
+              "guard": {
+                "op": "cmp",
+                "cmp": "eq",
+                "lhs": {
+                  "op": "attr",
+                  "attr": {
+                    "component": "seal_leak",
+                    "attribute": "ctrl_seal_leak_pump_A"
+                  }
+                },
+                "rhs": {
+                  "op": "const",
+                  "value": {
+                    "kind": "bool",
+                    "value": false
+                  }
+                }
+              },
+              "monitored": true,
+              "cycle_group": "seal_leak",
+              "kind": "repair",
+              "distrib": "delay",
+              "time": 0.0
+            }
+          ]
+        },
+        {
+          "name": "bearing",
+          "states": [
+            "bearing__rep",
+            "bearing__occ"
+          ],
+          "init": "bearing__rep",
+          "transitions": [
+            {
+              "name": "bearing__occ",
+              "source": "bearing__rep",
+              "targets": [
+                "bearing__occ"
+              ],
+              "guard": {
+                "op": "cmp",
+                "cmp": "eq",
+                "lhs": {
+                  "op": "attr",
+                  "attr": {
+                    "component": "bearing",
+                    "attribute": "ctrl_bearing_pump_A"
+                  }
+                },
+                "rhs": {
+                  "op": "const",
+                  "value": {
+                    "kind": "bool",
+                    "value": true
+                  }
+                }
+              },
+              "monitored": true,
+              "cycle_group": "bearing",
+              "kind": "failure",
+              "distrib": "delay",
+              "time": 0.0
+            },
+            {
+              "name": "bearing__rep",
+              "source": "bearing__occ",
+              "targets": [
+                "bearing__rep"
+              ],
+              "guard": {
+                "op": "cmp",
+                "cmp": "eq",
+                "lhs": {
+                  "op": "attr",
+                  "attr": {
+                    "component": "bearing",
+                    "attribute": "ctrl_bearing_pump_A"
+                  }
+                },
+                "rhs": {
+                  "op": "const",
+                  "value": {
+                    "kind": "bool",
+                    "value": false
+                  }
+                }
+              },
+              "monitored": true,
+              "cycle_group": "bearing",
+              "kind": "repair",
+              "distrib": "delay",
+              "time": 0.0
+            }
+          ]
+        }
+      ],
+      "propagations": [
+        {
+          "name": "apply_seal_leak",
+          "effects": [
+            {
+              "target": {
+                "component": "pump_A",
+                "attribute": "sealed"
+              },
+              "value": {
+                "op": "if",
+                "cond": {
+                  "op": "state_active",
+                  "state": {
+                    "component": "pump_A",
+                    "automaton": "seal_leak",
+                    "state": "seal_leak__occ"
+                  }
+                },
+                "then": {
+                  "op": "const",
+                  "value": {
+                    "kind": "bool",
+                    "value": false
+                  }
+                },
+                "otherwise": {
+                  "op": "const",
+                  "value": {
+                    "kind": "bool",
+                    "value": true
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "apply_bearing",
+          "effects": [
+            {
+              "target": {
+                "component": "pump_A",
+                "attribute": "turning"
+              },
+              "value": {
+                "op": "if",
+                "cond": {
+                  "op": "state_active",
+                  "state": {
+                    "component": "pump_A",
+                    "automaton": "bearing",
+                    "state": "bearing__occ"
+                  }
+                },
+                "then": {
+                  "op": "const",
+                  "value": {
+                    "kind": "bool",
+                    "value": false
+                  }
+                },
+                "otherwise": {
+                  "op": "const",
+                  "value": {
+                    "kind": "bool",
+                    "value": true
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pump_B",
+      "attributes": [
+        {
+          "name": "flow",
+          "kind": "bool",
+          "init": {
+            "kind": "bool",
+            "value": true
+          }
+        }
+      ],
+      "automata": [
+        {
+          "name": "wear_B",
+          "states": [
+            "wear_B__rep",
+            "wear_B__occ"
+          ],
+          "init": "wear_B__rep",
+          "transitions": [
+            {
+              "name": "wear_B__occ",
+              "source": "wear_B__rep",
+              "targets": [
+                "wear_B__occ"
+              ],
+              "guard": {
+                "op": "cmp",
+                "cmp": "eq",
+                "lhs": {
+                  "op": "attr",
+                  "attr": {
+                    "component": "wear_B",
+                    "attribute": "ctrl_wear_B_pump_B"
+                  }
+                },
+                "rhs": {
+                  "op": "const",
+                  "value": {
+                    "kind": "bool",
+                    "value": true
+                  }
+                }
+              },
+              "monitored": true,
+              "cycle_group": "wear_B",
+              "kind": "failure",
+              "distrib": "delay",
+              "time": 0.0
+            },
+            {
+              "name": "wear_B__rep",
+              "source": "wear_B__occ",
+              "targets": [
+                "wear_B__rep"
+              ],
+              "guard": {
+                "op": "cmp",
+                "cmp": "eq",
+                "lhs": {
+                  "op": "attr",
+                  "attr": {
+                    "component": "wear_B",
+                    "attribute": "ctrl_wear_B_pump_B"
+                  }
+                },
+                "rhs": {
+                  "op": "const",
+                  "value": {
+                    "kind": "bool",
+                    "value": false
+                  }
+                }
+              },
+              "monitored": true,
+              "cycle_group": "wear_B",
+              "kind": "repair",
+              "distrib": "delay",
+              "time": 0.0
+            }
+          ]
+        }
+      ],
+      "propagations": [
+        {
+          "name": "apply_wear_B",
+          "effects": [
+            {
+              "target": {
+                "component": "pump_B",
+                "attribute": "flow"
+              },
+              "value": {
+                "op": "if",
+                "cond": {
+                  "op": "state_active",
+                  "state": {
+                    "component": "pump_B",
+                    "automaton": "wear_B",
+                    "state": "wear_B__occ"
+                  }
+                },
+                "then": {
+                  "op": "const",
+                  "value": {
+                    "kind": "bool",
+                    "value": false
+                  }
+                },
+                "otherwise": {
+                  "op": "const",
+                  "value": {
+                    "kind": "bool",
+                    "value": true
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pump_C",
+      "attributes": [
+        {
+          "name": "flow",
+          "kind": "bool",
+          "init": {
+            "kind": "bool",
+            "value": true
+          }
+        }
+      ],
+      "automata": [
+        {
+          "name": "wear_C",
+          "states": [
+            "wear_C__rep",
+            "wear_C__occ"
+          ],
+          "init": "wear_C__rep",
+          "transitions": [
+            {
+              "name": "wear_C__occ",
+              "source": "wear_C__rep",
+              "targets": [
+                "wear_C__occ"
+              ],
+              "guard": {
+                "op": "cmp",
+                "cmp": "eq",
+                "lhs": {
+                  "op": "attr",
+                  "attr": {
+                    "component": "wear_C",
+                    "attribute": "ctrl_wear_C_pump_C"
+                  }
+                },
+                "rhs": {
+                  "op": "const",
+                  "value": {
+                    "kind": "bool",
+                    "value": true
+                  }
+                }
+              },
+              "monitored": true,
+              "cycle_group": "wear_C",
+              "kind": "failure",
+              "distrib": "delay",
+              "time": 0.0
+            },
+            {
+              "name": "wear_C__rep",
+              "source": "wear_C__occ",
+              "targets": [
+                "wear_C__rep"
+              ],
+              "guard": {
+                "op": "cmp",
+                "cmp": "eq",
+                "lhs": {
+                  "op": "attr",
+                  "attr": {
+                    "component": "wear_C",
+                    "attribute": "ctrl_wear_C_pump_C"
+                  }
+                },
+                "rhs": {
+                  "op": "const",
+                  "value": {
+                    "kind": "bool",
+                    "value": false
+                  }
+                }
+              },
+              "monitored": true,
+              "cycle_group": "wear_C",
+              "kind": "repair",
+              "distrib": "delay",
+              "time": 0.0
+            }
+          ]
+        }
+      ],
+      "propagations": [
+        {
+          "name": "apply_wear_C",
+          "effects": [
+            {
+              "target": {
+                "component": "pump_C",
+                "attribute": "flow"
+              },
+              "value": {
+                "op": "if",
+                "cond": {
+                  "op": "state_active",
+                  "state": {
+                    "component": "pump_C",
+                    "automaton": "wear_C",
+                    "state": "wear_C__occ"
+                  }
+                },
+                "then": {
+                  "op": "const",
+                  "value": {
+                    "kind": "bool",
+                    "value": false
+                  }
+                },
+                "otherwise": {
+                  "op": "const",
+                  "value": {
+                    "kind": "bool",
+                    "value": true
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "seal_leak",
+      "attributes": [
+        {
+          "name": "ctrl_seal_leak_pump_A",
+          "kind": "bool",
+          "init": {
+            "kind": "bool",
+            "value": false
+          }
+        }
+      ],
+      "ports": [],
+      "interfaces": [],
+      "automata": [
+        {
+          "name": "fm",
+          "states": [
+            "rep",
+            "occ"
+          ],
+          "init": "rep",
+          "transitions": [
+            {
+              "name": "failure",
+              "source": "rep",
+              "targets": [
+                "occ"
+              ],
+              "guard": {
+                "op": "bool",
+                "bool_op": "and",
+                "args": [
+                  {
+                    "op": "const",
+                    "value": {
+                      "kind": "bool",
+                      "value": true
+                    }
+                  },
+                  {
+                    "op": "state_active",
+                    "state": {
+                      "component": "pump_A",
+                      "automaton": "seal_leak",
+                      "state": "seal_leak__rep"
+                    }
+                  }
+                ]
+              },
+              "monitored": false,
+              "cycle_group": "fm",
+              "distrib": "exp",
+              "rate": 0.01
+            }
+          ]
+        }
+      ],
+      "propagations": [
+        {
+          "name": "update_ctrl_seal_leak_pump_A",
+          "effects": [
+            {
+              "target": {
+                "component": "seal_leak",
+                "attribute": "ctrl_seal_leak_pump_A"
+              },
+              "value": {
+                "op": "state_active",
+                "state": {
+                  "component": "seal_leak",
+                  "automaton": "fm",
+                  "state": "occ"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "equations": []
+    },
+    {
+      "name": "bearing",
+      "attributes": [
+        {
+          "name": "ctrl_bearing_pump_A",
+          "kind": "bool",
+          "init": {
+            "kind": "bool",
+            "value": false
+          }
+        }
+      ],
+      "ports": [],
+      "interfaces": [],
+      "automata": [
+        {
+          "name": "fm",
+          "states": [
+            "rep",
+            "occ"
+          ],
+          "init": "rep",
+          "transitions": [
+            {
+              "name": "failure",
+              "source": "rep",
+              "targets": [
+                "occ"
+              ],
+              "guard": {
+                "op": "bool",
+                "bool_op": "and",
+                "args": [
+                  {
+                    "op": "const",
+                    "value": {
+                      "kind": "bool",
+                      "value": true
+                    }
+                  },
+                  {
+                    "op": "state_active",
+                    "state": {
+                      "component": "pump_A",
+                      "automaton": "bearing",
+                      "state": "bearing__rep"
+                    }
+                  }
+                ]
+              },
+              "monitored": false,
+              "cycle_group": "fm",
+              "distrib": "exp",
+              "rate": 0.015
+            }
+          ]
+        }
+      ],
+      "propagations": [
+        {
+          "name": "update_ctrl_bearing_pump_A",
+          "effects": [
+            {
+              "target": {
+                "component": "bearing",
+                "attribute": "ctrl_bearing_pump_A"
+              },
+              "value": {
+                "op": "state_active",
+                "state": {
+                  "component": "bearing",
+                  "automaton": "fm",
+                  "state": "occ"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "equations": []
+    },
+    {
+      "name": "wear_B",
+      "attributes": [
+        {
+          "name": "ctrl_wear_B_pump_B",
+          "kind": "bool",
+          "init": {
+            "kind": "bool",
+            "value": false
+          }
+        }
+      ],
+      "ports": [],
+      "interfaces": [],
+      "automata": [
+        {
+          "name": "fm",
+          "states": [
+            "rep",
+            "occ"
+          ],
+          "init": "rep",
+          "transitions": [
+            {
+              "name": "failure",
+              "source": "rep",
+              "targets": [
+                "occ"
+              ],
+              "guard": {
+                "op": "bool",
+                "bool_op": "and",
+                "args": [
+                  {
+                    "op": "const",
+                    "value": {
+                      "kind": "bool",
+                      "value": true
+                    }
+                  },
+                  {
+                    "op": "state_active",
+                    "state": {
+                      "component": "pump_B",
+                      "automaton": "wear_B",
+                      "state": "wear_B__rep"
+                    }
+                  }
+                ]
+              },
+              "monitored": false,
+              "cycle_group": "fm",
+              "distrib": "exp",
+              "rate": 0.05
+            }
+          ]
+        }
+      ],
+      "propagations": [
+        {
+          "name": "update_ctrl_wear_B_pump_B",
+          "effects": [
+            {
+              "target": {
+                "component": "wear_B",
+                "attribute": "ctrl_wear_B_pump_B"
+              },
+              "value": {
+                "op": "state_active",
+                "state": {
+                  "component": "wear_B",
+                  "automaton": "fm",
+                  "state": "occ"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "equations": []
+    },
+    {
+      "name": "wear_C",
+      "attributes": [
+        {
+          "name": "ctrl_wear_C_pump_C",
+          "kind": "bool",
+          "init": {
+            "kind": "bool",
+            "value": false
+          }
+        }
+      ],
+      "ports": [],
+      "interfaces": [],
+      "automata": [
+        {
+          "name": "fm",
+          "states": [
+            "rep",
+            "occ"
+          ],
+          "init": "rep",
+          "transitions": [
+            {
+              "name": "failure",
+              "source": "rep",
+              "targets": [
+                "occ"
+              ],
+              "guard": {
+                "op": "bool",
+                "bool_op": "and",
+                "args": [
+                  {
+                    "op": "const",
+                    "value": {
+                      "kind": "bool",
+                      "value": true
+                    }
+                  },
+                  {
+                    "op": "state_active",
+                    "state": {
+                      "component": "pump_C",
+                      "automaton": "wear_C",
+                      "state": "wear_C__rep"
+                    }
+                  }
+                ]
+              },
+              "monitored": false,
+              "cycle_group": "fm",
+              "distrib": "exp",
+              "rate": 0.08
+            }
+          ]
+        }
+      ],
+      "propagations": [
+        {
+          "name": "update_ctrl_wear_C_pump_C",
+          "effects": [
+            {
+              "target": {
+                "component": "wear_C",
+                "attribute": "ctrl_wear_C_pump_C"
+              },
+              "value": {
+                "op": "state_active",
+                "state": {
+                  "component": "wear_C",
+                  "automaton": "fm",
+                  "state": "occ"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "equations": []
+    },
+    {
+      "name": "no_supply",
+      "attributes": [],
+      "ports": [],
+      "interfaces": [],
+      "automata": [
+        {
+          "name": "ev",
+          "states": [
+            "not_occ",
+            "occ"
+          ],
+          "init": "not_occ",
+          "transitions": [
+            {
+              "name": "occ",
+              "source": "not_occ",
+              "targets": [
+                "occ"
+              ],
+              "guard": {
+                "op": "bool",
+                "bool_op": "or",
+                "args": [
+                  {
+                    "op": "bool",
+                    "bool_op": "and",
+                    "args": [
+                      {
+                        "op": "cmp",
+                        "cmp": "eq",
+                        "lhs": {
+                          "op": "attr",
+                          "attr": {
+                            "component": "pump_A",
+                            "attribute": "sealed"
+                          }
+                        },
+                        "rhs": {
+                          "op": "const",
+                          "value": {
+                            "kind": "bool",
+                            "value": false
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "op": "bool",
+                    "bool_op": "and",
+                    "args": [
+                      {
+                        "op": "cmp",
+                        "cmp": "eq",
+                        "lhs": {
+                          "op": "attr",
+                          "attr": {
+                            "component": "pump_A",
+                            "attribute": "turning"
+                          }
+                        },
+                        "rhs": {
+                          "op": "const",
+                          "value": {
+                            "kind": "bool",
+                            "value": false
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "op": "bool",
+                    "bool_op": "and",
+                    "args": [
+                      {
+                        "op": "cmp",
+                        "cmp": "eq",
+                        "lhs": {
+                          "op": "attr",
+                          "attr": {
+                            "component": "pump_B",
+                            "attribute": "flow"
+                          }
+                        },
+                        "rhs": {
+                          "op": "const",
+                          "value": {
+                            "kind": "bool",
+                            "value": false
+                          }
+                        }
+                      },
+                      {
+                        "op": "cmp",
+                        "cmp": "eq",
+                        "lhs": {
+                          "op": "attr",
+                          "attr": {
+                            "component": "pump_C",
+                            "attribute": "flow"
+                          }
+                        },
+                        "rhs": {
+                          "op": "const",
+                          "value": {
+                            "kind": "bool",
+                            "value": false
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "monitored": true,
+              "cycle_group": "no_supply",
+              "kind": "observation",
+              "distrib": "delay",
+              "time": 0.0
+            },
+            {
+              "name": "not_occ",
+              "source": "occ",
+              "targets": [
+                "not_occ"
+              ],
+              "guard": {
+                "op": "bool",
+                "bool_op": "not",
+                "args": [
+                  {
+                    "op": "bool",
+                    "bool_op": "or",
+                    "args": [
+                      {
+                        "op": "bool",
+                        "bool_op": "and",
+                        "args": [
+                          {
+                            "op": "cmp",
+                            "cmp": "eq",
+                            "lhs": {
+                              "op": "attr",
+                              "attr": {
+                                "component": "pump_A",
+                                "attribute": "sealed"
+                              }
+                            },
+                            "rhs": {
+                              "op": "const",
+                              "value": {
+                                "kind": "bool",
+                                "value": false
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "op": "bool",
+                        "bool_op": "and",
+                        "args": [
+                          {
+                            "op": "cmp",
+                            "cmp": "eq",
+                            "lhs": {
+                              "op": "attr",
+                              "attr": {
+                                "component": "pump_A",
+                                "attribute": "turning"
+                              }
+                            },
+                            "rhs": {
+                              "op": "const",
+                              "value": {
+                                "kind": "bool",
+                                "value": false
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "op": "bool",
+                        "bool_op": "and",
+                        "args": [
+                          {
+                            "op": "cmp",
+                            "cmp": "eq",
+                            "lhs": {
+                              "op": "attr",
+                              "attr": {
+                                "component": "pump_B",
+                                "attribute": "flow"
+                              }
+                            },
+                            "rhs": {
+                              "op": "const",
+                              "value": {
+                                "kind": "bool",
+                                "value": false
+                              }
+                            }
+                          },
+                          {
+                            "op": "cmp",
+                            "cmp": "eq",
+                            "lhs": {
+                              "op": "attr",
+                              "attr": {
+                                "component": "pump_C",
+                                "attribute": "flow"
+                              }
+                            },
+                            "rhs": {
+                              "op": "const",
+                              "value": {
+                                "kind": "bool",
+                                "value": false
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "monitored": true,
+              "cycle_group": "no_supply",
+              "kind": "observation",
+              "distrib": "delay",
+              "time": 0.0
+            }
+          ]
+        }
+      ],
+      "propagations": [],
+      "equations": []
+    }
+  ],
+  "indicators": [],
+  "connections": [],
+  "targets": [
+    {
+      "name": "no_supply",
+      "component": "no_supply",
+      "automaton": "ev",
+      "state": "occ"
+    }
+  ]
+}

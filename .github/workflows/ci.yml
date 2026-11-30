@@ -135,8 +135,8 @@ jobs:
       - name: Tests
         run: cargo test --workspace --profile ci
 
-  # RAICHU on its own: the engine through its binding, the muscadet
-  # authoring layer, the declaration vocabulary and the plugins. No
+  # RAICHU on its own: the engine through its binding, the libraries and
+  # the plugin registry. No
   # PyCATSHOO, no recorded reference, so a failure here is an internal
   # regression and the whole suite answers in seconds. Cross-validation
   # against PyCATSHOO needs a licensed install and runs locally:

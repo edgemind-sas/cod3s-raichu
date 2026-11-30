@@ -14,79 +14,29 @@ import math
 
 import pyraichu
 import pytest
-from pyraichu.plugins import expand_model
+
+from native_modes import failure_mode, reliability_model
 
 RATE_A = 0.1
 RATE_B = 0.03
 HORIZON = 10.0
 
 
-def _objfm(name, target, rate):
-    return {
-        "type": "ObjFM",
-        "name": name,
-        "targets": [target],
-        "failure": [{"law": "exp", "rate": rate}],
-        "repair": [{"law": "exp", "rate": 0.5}],
-        "failure_effects": {"flow": False},
-    }
-
-
 def _pair(rate_b=RATE_B, rate_a=RATE_A):
-    """Two non-repairable components A and B, one ObjFM each, feared
-    event: both down. `P = (1 - e^{-a t}) (1 - e^{-b t})`."""
-    document = {
-        "name": "pair",
-        "plugins": {
-            "muscadet": {
-                "objects": [
-                    _objfm("fa", "A", rate_a),
-                    _objfm("fb", "B", rate_b),
-                    {
-                        "type": "ObjEvent",
-                        "name": "system_down",
-                        "target": True,
-                        "cond": [
-                            [
-                                {
-                                    "obj": "A",
-                                    "attr": "flow",
-                                    "ope": "==",
-                                    "value": False,
-                                },
-                                {
-                                    "obj": "B",
-                                    "attr": "flow",
-                                    "ope": "==",
-                                    "value": False,
-                                },
-                            ]
-                        ],
-                    },
-                ]
-            }
-        },
-        "components": [
-            {
-                "name": n,
-                "attributes": [
-                    {
-                        "name": "flow",
-                        "kind": "bool",
-                        "init": {"kind": "bool", "value": True},
-                    }
-                ],
-            }
-            for n in ("A", "B")
-        ],
-    }
-    body = expand_model(document)
-    for component in body["components"]:
-        for automaton in component.get("automata", []):
-            automaton["transitions"] = [
-                t for t in automaton["transitions"] if t.get("kind") != "repair"
-            ]
-    return pyraichu.load_model(body)
+    """Two non-repairable components A and B, one failure mode each,
+    feared event: both down. `P = (1 - e^{-a t}) (1 - e^{-b t})`."""
+    return pyraichu.load_model(
+        reliability_model(
+            "pair",
+            ["A", "B"],
+            [
+                failure_mode("fa", "A", {"law": "exp", "rate": rate_a}),
+                failure_mode("fb", "B", {"law": "exp", "rate": rate_b}),
+            ],
+            "system_down",
+            [["A", "B"]],
+        )
+    )
 
 
 def _closed_form(rate_b=RATE_B, rate_a=RATE_A):

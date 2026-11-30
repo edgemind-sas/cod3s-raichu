@@ -519,7 +519,7 @@ with no fixpoint; an unfed trigger is a mode with **no choice**, sealed
 for the whole run by an in port no connection reaches. That one costs
 nothing at run time and shows up only as a figure that is too good, so
 it has no run-time counterpart to fall back on: see
-[muscadet & plugins](muscadet-and-plugins.md).
+[the authoring layer of the muscadet translator](https://github.com/edgemind-sas/muscadet/blob/master/docs/manual/raichu/authoring.md).
 
 ## Choosing a setting
 

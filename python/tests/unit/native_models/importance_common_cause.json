@@ -1,0 +1,1323 @@
+{
+ "components": [
+  {
+   "attributes": [
+    {
+     "init": {
+      "kind": "bool",
+      "value": true
+     },
+     "kind": "bool",
+     "name": "ind"
+    },
+    {
+     "init": {
+      "kind": "bool",
+      "value": true
+     },
+     "kind": "bool",
+     "name": "cc"
+    }
+   ],
+   "automata": [
+    {
+     "init": "fm_B__rep",
+     "name": "fm_B",
+     "states": [
+      "fm_B__rep",
+      "fm_B__occ"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "fm_B",
+       "distrib": "delay",
+       "guard": {
+        "cmp": "eq",
+        "lhs": {
+         "attr": {
+          "attribute": "ctrl_fm_B_B",
+          "component": "fm_B"
+         },
+         "op": "attr"
+        },
+        "op": "cmp",
+        "rhs": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": true
+         }
+        }
+       },
+       "kind": "failure",
+       "monitored": true,
+       "name": "fm_B__occ",
+       "source": "fm_B__rep",
+       "targets": [
+        "fm_B__occ"
+       ],
+       "time": 0.0
+      },
+      {
+       "cycle_group": "fm_B",
+       "distrib": "delay",
+       "guard": {
+        "cmp": "eq",
+        "lhs": {
+         "attr": {
+          "attribute": "ctrl_fm_B_B",
+          "component": "fm_B"
+         },
+         "op": "attr"
+        },
+        "op": "cmp",
+        "rhs": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": false
+         }
+        }
+       },
+       "kind": "repair",
+       "monitored": true,
+       "name": "fm_B__rep",
+       "source": "fm_B__occ",
+       "targets": [
+        "fm_B__rep"
+       ],
+       "time": 0.0
+      }
+     ]
+    },
+    {
+     "init": "ccf__rep",
+     "name": "ccf",
+     "states": [
+      "ccf__rep",
+      "ccf__occ"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "ccf",
+       "distrib": "delay",
+       "guard": {
+        "cmp": "eq",
+        "lhs": {
+         "attr": {
+          "attribute": "ctrl_ccf_B",
+          "component": "ccf"
+         },
+         "op": "attr"
+        },
+        "op": "cmp",
+        "rhs": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": true
+         }
+        }
+       },
+       "kind": "failure",
+       "monitored": true,
+       "name": "ccf__occ",
+       "source": "ccf__rep",
+       "targets": [
+        "ccf__occ"
+       ],
+       "time": 0.0
+      },
+      {
+       "cycle_group": "ccf",
+       "distrib": "delay",
+       "guard": {
+        "cmp": "eq",
+        "lhs": {
+         "attr": {
+          "attribute": "ctrl_ccf_B",
+          "component": "ccf"
+         },
+         "op": "attr"
+        },
+        "op": "cmp",
+        "rhs": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": false
+         }
+        }
+       },
+       "kind": "repair",
+       "monitored": true,
+       "name": "ccf__rep",
+       "source": "ccf__occ",
+       "targets": [
+        "ccf__rep"
+       ],
+       "time": 0.0
+      }
+     ]
+    }
+   ],
+   "name": "B",
+   "propagations": [
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "ind",
+        "component": "B"
+       },
+       "value": {
+        "cond": {
+         "op": "state_active",
+         "state": {
+          "automaton": "fm_B",
+          "component": "B",
+          "state": "fm_B__occ"
+         }
+        },
+        "op": "if",
+        "otherwise": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": true
+         }
+        },
+        "then": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": false
+         }
+        }
+       }
+      }
+     ],
+     "name": "apply_fm_B"
+    },
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "cc",
+        "component": "B"
+       },
+       "value": {
+        "cond": {
+         "op": "state_active",
+         "state": {
+          "automaton": "ccf",
+          "component": "B",
+          "state": "ccf__occ"
+         }
+        },
+        "op": "if",
+        "otherwise": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": true
+         }
+        },
+        "then": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": false
+         }
+        }
+       }
+      }
+     ],
+     "name": "apply_ccf"
+    }
+   ]
+  },
+  {
+   "attributes": [
+    {
+     "init": {
+      "kind": "bool",
+      "value": true
+     },
+     "kind": "bool",
+     "name": "ind"
+    },
+    {
+     "init": {
+      "kind": "bool",
+      "value": true
+     },
+     "kind": "bool",
+     "name": "cc"
+    }
+   ],
+   "automata": [
+    {
+     "init": "fm_C__rep",
+     "name": "fm_C",
+     "states": [
+      "fm_C__rep",
+      "fm_C__occ"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "fm_C",
+       "distrib": "delay",
+       "guard": {
+        "cmp": "eq",
+        "lhs": {
+         "attr": {
+          "attribute": "ctrl_fm_C_C",
+          "component": "fm_C"
+         },
+         "op": "attr"
+        },
+        "op": "cmp",
+        "rhs": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": true
+         }
+        }
+       },
+       "kind": "failure",
+       "monitored": true,
+       "name": "fm_C__occ",
+       "source": "fm_C__rep",
+       "targets": [
+        "fm_C__occ"
+       ],
+       "time": 0.0
+      },
+      {
+       "cycle_group": "fm_C",
+       "distrib": "delay",
+       "guard": {
+        "cmp": "eq",
+        "lhs": {
+         "attr": {
+          "attribute": "ctrl_fm_C_C",
+          "component": "fm_C"
+         },
+         "op": "attr"
+        },
+        "op": "cmp",
+        "rhs": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": false
+         }
+        }
+       },
+       "kind": "repair",
+       "monitored": true,
+       "name": "fm_C__rep",
+       "source": "fm_C__occ",
+       "targets": [
+        "fm_C__rep"
+       ],
+       "time": 0.0
+      }
+     ]
+    },
+    {
+     "init": "ccf__rep",
+     "name": "ccf",
+     "states": [
+      "ccf__rep",
+      "ccf__occ"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "ccf",
+       "distrib": "delay",
+       "guard": {
+        "cmp": "eq",
+        "lhs": {
+         "attr": {
+          "attribute": "ctrl_ccf_C",
+          "component": "ccf"
+         },
+         "op": "attr"
+        },
+        "op": "cmp",
+        "rhs": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": true
+         }
+        }
+       },
+       "kind": "failure",
+       "monitored": true,
+       "name": "ccf__occ",
+       "source": "ccf__rep",
+       "targets": [
+        "ccf__occ"
+       ],
+       "time": 0.0
+      },
+      {
+       "cycle_group": "ccf",
+       "distrib": "delay",
+       "guard": {
+        "cmp": "eq",
+        "lhs": {
+         "attr": {
+          "attribute": "ctrl_ccf_C",
+          "component": "ccf"
+         },
+         "op": "attr"
+        },
+        "op": "cmp",
+        "rhs": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": false
+         }
+        }
+       },
+       "kind": "repair",
+       "monitored": true,
+       "name": "ccf__rep",
+       "source": "ccf__occ",
+       "targets": [
+        "ccf__rep"
+       ],
+       "time": 0.0
+      }
+     ]
+    }
+   ],
+   "name": "C",
+   "propagations": [
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "ind",
+        "component": "C"
+       },
+       "value": {
+        "cond": {
+         "op": "state_active",
+         "state": {
+          "automaton": "fm_C",
+          "component": "C",
+          "state": "fm_C__occ"
+         }
+        },
+        "op": "if",
+        "otherwise": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": true
+         }
+        },
+        "then": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": false
+         }
+        }
+       }
+      }
+     ],
+     "name": "apply_fm_C"
+    },
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "cc",
+        "component": "C"
+       },
+       "value": {
+        "cond": {
+         "op": "state_active",
+         "state": {
+          "automaton": "ccf",
+          "component": "C",
+          "state": "ccf__occ"
+         }
+        },
+        "op": "if",
+        "otherwise": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": true
+         }
+        },
+        "then": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": false
+         }
+        }
+       }
+      }
+     ],
+     "name": "apply_ccf"
+    }
+   ]
+  },
+  {
+   "attributes": [
+    {
+     "init": {
+      "kind": "bool",
+      "value": false
+     },
+     "kind": "bool",
+     "name": "ctrl_fm_B_B"
+    }
+   ],
+   "automata": [
+    {
+     "init": "rep",
+     "name": "fm",
+     "states": [
+      "rep",
+      "occ"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "fm",
+       "distrib": "exp",
+       "guard": {
+        "args": [
+         {
+          "op": "const",
+          "value": {
+           "kind": "bool",
+           "value": true
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "fm_B",
+           "component": "B",
+           "state": "fm_B__rep"
+          }
+         }
+        ],
+        "bool_op": "and",
+        "op": "bool"
+       },
+       "monitored": false,
+       "name": "failure",
+       "rate": 0.05,
+       "source": "rep",
+       "targets": [
+        "occ"
+       ]
+      }
+     ]
+    }
+   ],
+   "equations": [],
+   "interfaces": [],
+   "name": "fm_B",
+   "ports": [],
+   "propagations": [
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "ctrl_fm_B_B",
+        "component": "fm_B"
+       },
+       "value": {
+        "op": "state_active",
+        "state": {
+         "automaton": "fm",
+         "component": "fm_B",
+         "state": "occ"
+        }
+       }
+      }
+     ],
+     "name": "update_ctrl_fm_B_B"
+    }
+   ]
+  },
+  {
+   "attributes": [
+    {
+     "init": {
+      "kind": "bool",
+      "value": false
+     },
+     "kind": "bool",
+     "name": "ctrl_fm_C_C"
+    }
+   ],
+   "automata": [
+    {
+     "init": "rep",
+     "name": "fm",
+     "states": [
+      "rep",
+      "occ"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "fm",
+       "distrib": "exp",
+       "guard": {
+        "args": [
+         {
+          "op": "const",
+          "value": {
+           "kind": "bool",
+           "value": true
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "fm_C",
+           "component": "C",
+           "state": "fm_C__rep"
+          }
+         }
+        ],
+        "bool_op": "and",
+        "op": "bool"
+       },
+       "monitored": false,
+       "name": "failure",
+       "rate": 0.08,
+       "source": "rep",
+       "targets": [
+        "occ"
+       ]
+      }
+     ]
+    }
+   ],
+   "equations": [],
+   "interfaces": [],
+   "name": "fm_C",
+   "ports": [],
+   "propagations": [
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "ctrl_fm_C_C",
+        "component": "fm_C"
+       },
+       "value": {
+        "op": "state_active",
+        "state": {
+         "automaton": "fm",
+         "component": "fm_C",
+         "state": "occ"
+        }
+       }
+      }
+     ],
+     "name": "update_ctrl_fm_C_C"
+    }
+   ]
+  },
+  {
+   "attributes": [
+    {
+     "init": {
+      "kind": "bool",
+      "value": false
+     },
+     "kind": "bool",
+     "name": "ctrl_ccf_B"
+    },
+    {
+     "init": {
+      "kind": "bool",
+      "value": false
+     },
+     "kind": "bool",
+     "name": "ctrl_ccf_C"
+    }
+   ],
+   "automata": [
+    {
+     "init": "rep__cc_1_2",
+     "name": "fm__cc_1_2",
+     "states": [
+      "rep__cc_1_2",
+      "occ__cc_1_2"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "fm__cc_1_2",
+       "distrib": "exp",
+       "guard": {
+        "args": [
+         {
+          "op": "const",
+          "value": {
+           "kind": "bool",
+           "value": true
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "ccf",
+           "component": "B",
+           "state": "ccf__rep"
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "ccf",
+           "component": "C",
+           "state": "ccf__rep"
+          }
+         }
+        ],
+        "bool_op": "and",
+        "op": "bool"
+       },
+       "monitored": false,
+       "name": "occ__cc_1_2",
+       "rate": 0.02,
+       "source": "rep__cc_1_2",
+       "targets": [
+        "occ__cc_1_2"
+       ]
+      }
+     ]
+    }
+   ],
+   "equations": [],
+   "interfaces": [],
+   "name": "ccf",
+   "ports": [],
+   "propagations": [
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "ctrl_ccf_B",
+        "component": "ccf"
+       },
+       "value": {
+        "op": "state_active",
+        "state": {
+         "automaton": "fm__cc_1_2",
+         "component": "ccf",
+         "state": "occ__cc_1_2"
+        }
+       }
+      }
+     ],
+     "name": "update_ctrl_ccf_B"
+    },
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "ctrl_ccf_C",
+        "component": "ccf"
+       },
+       "value": {
+        "op": "state_active",
+        "state": {
+         "automaton": "fm__cc_1_2",
+         "component": "ccf",
+         "state": "occ__cc_1_2"
+        }
+       }
+      }
+     ],
+     "name": "update_ctrl_ccf_C"
+    }
+   ]
+  },
+  {
+   "attributes": [],
+   "automata": [
+    {
+     "init": "not_occ",
+     "name": "ev",
+     "states": [
+      "not_occ",
+      "occ"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "b_down",
+       "distrib": "delay",
+       "guard": {
+        "args": [
+         {
+          "args": [
+           {
+            "cmp": "eq",
+            "lhs": {
+             "attr": {
+              "attribute": "ind",
+              "component": "B"
+             },
+             "op": "attr"
+            },
+            "op": "cmp",
+            "rhs": {
+             "op": "const",
+             "value": {
+              "kind": "bool",
+              "value": false
+             }
+            }
+           }
+          ],
+          "bool_op": "and",
+          "op": "bool"
+         },
+         {
+          "args": [
+           {
+            "cmp": "eq",
+            "lhs": {
+             "attr": {
+              "attribute": "cc",
+              "component": "B"
+             },
+             "op": "attr"
+            },
+            "op": "cmp",
+            "rhs": {
+             "op": "const",
+             "value": {
+              "kind": "bool",
+              "value": false
+             }
+            }
+           }
+          ],
+          "bool_op": "and",
+          "op": "bool"
+         }
+        ],
+        "bool_op": "or",
+        "op": "bool"
+       },
+       "kind": "observation",
+       "monitored": true,
+       "name": "occ",
+       "source": "not_occ",
+       "targets": [
+        "occ"
+       ],
+       "time": 0.0
+      },
+      {
+       "cycle_group": "b_down",
+       "distrib": "delay",
+       "guard": {
+        "args": [
+         {
+          "args": [
+           {
+            "args": [
+             {
+              "cmp": "eq",
+              "lhs": {
+               "attr": {
+                "attribute": "ind",
+                "component": "B"
+               },
+               "op": "attr"
+              },
+              "op": "cmp",
+              "rhs": {
+               "op": "const",
+               "value": {
+                "kind": "bool",
+                "value": false
+               }
+              }
+             }
+            ],
+            "bool_op": "and",
+            "op": "bool"
+           },
+           {
+            "args": [
+             {
+              "cmp": "eq",
+              "lhs": {
+               "attr": {
+                "attribute": "cc",
+                "component": "B"
+               },
+               "op": "attr"
+              },
+              "op": "cmp",
+              "rhs": {
+               "op": "const",
+               "value": {
+                "kind": "bool",
+                "value": false
+               }
+              }
+             }
+            ],
+            "bool_op": "and",
+            "op": "bool"
+           }
+          ],
+          "bool_op": "or",
+          "op": "bool"
+         }
+        ],
+        "bool_op": "not",
+        "op": "bool"
+       },
+       "kind": "observation",
+       "monitored": true,
+       "name": "not_occ",
+       "source": "occ",
+       "targets": [
+        "not_occ"
+       ],
+       "time": 0.0
+      }
+     ]
+    }
+   ],
+   "equations": [],
+   "interfaces": [],
+   "name": "b_down",
+   "ports": [],
+   "propagations": []
+  },
+  {
+   "attributes": [],
+   "automata": [
+    {
+     "init": "not_occ",
+     "name": "ev",
+     "states": [
+      "not_occ",
+      "occ"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "system_down",
+       "distrib": "delay",
+       "guard": {
+        "args": [
+         {
+          "args": [
+           {
+            "cmp": "eq",
+            "lhs": {
+             "attr": {
+              "attribute": "ind",
+              "component": "B"
+             },
+             "op": "attr"
+            },
+            "op": "cmp",
+            "rhs": {
+             "op": "const",
+             "value": {
+              "kind": "bool",
+              "value": false
+             }
+            }
+           },
+           {
+            "cmp": "eq",
+            "lhs": {
+             "attr": {
+              "attribute": "ind",
+              "component": "C"
+             },
+             "op": "attr"
+            },
+            "op": "cmp",
+            "rhs": {
+             "op": "const",
+             "value": {
+              "kind": "bool",
+              "value": false
+             }
+            }
+           }
+          ],
+          "bool_op": "and",
+          "op": "bool"
+         },
+         {
+          "args": [
+           {
+            "cmp": "eq",
+            "lhs": {
+             "attr": {
+              "attribute": "ind",
+              "component": "B"
+             },
+             "op": "attr"
+            },
+            "op": "cmp",
+            "rhs": {
+             "op": "const",
+             "value": {
+              "kind": "bool",
+              "value": false
+             }
+            }
+           },
+           {
+            "cmp": "eq",
+            "lhs": {
+             "attr": {
+              "attribute": "cc",
+              "component": "C"
+             },
+             "op": "attr"
+            },
+            "op": "cmp",
+            "rhs": {
+             "op": "const",
+             "value": {
+              "kind": "bool",
+              "value": false
+             }
+            }
+           }
+          ],
+          "bool_op": "and",
+          "op": "bool"
+         },
+         {
+          "args": [
+           {
+            "cmp": "eq",
+            "lhs": {
+             "attr": {
+              "attribute": "cc",
+              "component": "B"
+             },
+             "op": "attr"
+            },
+            "op": "cmp",
+            "rhs": {
+             "op": "const",
+             "value": {
+              "kind": "bool",
+              "value": false
+             }
+            }
+           },
+           {
+            "cmp": "eq",
+            "lhs": {
+             "attr": {
+              "attribute": "ind",
+              "component": "C"
+             },
+             "op": "attr"
+            },
+            "op": "cmp",
+            "rhs": {
+             "op": "const",
+             "value": {
+              "kind": "bool",
+              "value": false
+             }
+            }
+           }
+          ],
+          "bool_op": "and",
+          "op": "bool"
+         },
+         {
+          "args": [
+           {
+            "cmp": "eq",
+            "lhs": {
+             "attr": {
+              "attribute": "cc",
+              "component": "B"
+             },
+             "op": "attr"
+            },
+            "op": "cmp",
+            "rhs": {
+             "op": "const",
+             "value": {
+              "kind": "bool",
+              "value": false
+             }
+            }
+           },
+           {
+            "cmp": "eq",
+            "lhs": {
+             "attr": {
+              "attribute": "cc",
+              "component": "C"
+             },
+             "op": "attr"
+            },
+            "op": "cmp",
+            "rhs": {
+             "op": "const",
+             "value": {
+              "kind": "bool",
+              "value": false
+             }
+            }
+           }
+          ],
+          "bool_op": "and",
+          "op": "bool"
+         }
+        ],
+        "bool_op": "or",
+        "op": "bool"
+       },
+       "kind": "observation",
+       "monitored": true,
+       "name": "occ",
+       "source": "not_occ",
+       "targets": [
+        "occ"
+       ],
+       "time": 0.0
+      },
+      {
+       "cycle_group": "system_down",
+       "distrib": "delay",
+       "guard": {
+        "args": [
+         {
+          "args": [
+           {
+            "args": [
+             {
+              "cmp": "eq",
+              "lhs": {
+               "attr": {
+                "attribute": "ind",
+                "component": "B"
+               },
+               "op": "attr"
+              },
+              "op": "cmp",
+              "rhs": {
+               "op": "const",
+               "value": {
+                "kind": "bool",
+                "value": false
+               }
+              }
+             },
+             {
+              "cmp": "eq",
+              "lhs": {
+               "attr": {
+                "attribute": "ind",
+                "component": "C"
+               },
+               "op": "attr"
+              },
+              "op": "cmp",
+              "rhs": {
+               "op": "const",
+               "value": {
+                "kind": "bool",
+                "value": false
+               }
+              }
+             }
+            ],
+            "bool_op": "and",
+            "op": "bool"
+           },
+           {
+            "args": [
+             {
+              "cmp": "eq",
+              "lhs": {
+               "attr": {
+                "attribute": "ind",
+                "component": "B"
+               },
+               "op": "attr"
+              },
+              "op": "cmp",
+              "rhs": {
+               "op": "const",
+               "value": {
+                "kind": "bool",
+                "value": false
+               }
+              }
+             },
+             {
+              "cmp": "eq",
+              "lhs": {
+               "attr": {
+                "attribute": "cc",
+                "component": "C"
+               },
+               "op": "attr"
+              },
+              "op": "cmp",
+              "rhs": {
+               "op": "const",
+               "value": {
+                "kind": "bool",
+                "value": false
+               }
+              }
+             }
+            ],
+            "bool_op": "and",
+            "op": "bool"
+           },
+           {
+            "args": [
+             {
+              "cmp": "eq",
+              "lhs": {
+               "attr": {
+                "attribute": "cc",
+                "component": "B"
+               },
+               "op": "attr"
+              },
+              "op": "cmp",
+              "rhs": {
+               "op": "const",
+               "value": {
+                "kind": "bool",
+                "value": false
+               }
+              }
+             },
+             {
+              "cmp": "eq",
+              "lhs": {
+               "attr": {
+                "attribute": "ind",
+                "component": "C"
+               },
+               "op": "attr"
+              },
+              "op": "cmp",
+              "rhs": {
+               "op": "const",
+               "value": {
+                "kind": "bool",
+                "value": false
+               }
+              }
+             }
+            ],
+            "bool_op": "and",
+            "op": "bool"
+           },
+           {
+            "args": [
+             {
+              "cmp": "eq",
+              "lhs": {
+               "attr": {
+                "attribute": "cc",
+                "component": "B"
+               },
+               "op": "attr"
+              },
+              "op": "cmp",
+              "rhs": {
+               "op": "const",
+               "value": {
+                "kind": "bool",
+                "value": false
+               }
+              }
+             },
+             {
+              "cmp": "eq",
+              "lhs": {
+               "attr": {
+                "attribute": "cc",
+                "component": "C"
+               },
+               "op": "attr"
+              },
+              "op": "cmp",
+              "rhs": {
+               "op": "const",
+               "value": {
+                "kind": "bool",
+                "value": false
+               }
+              }
+             }
+            ],
+            "bool_op": "and",
+            "op": "bool"
+           }
+          ],
+          "bool_op": "or",
+          "op": "bool"
+         }
+        ],
+        "bool_op": "not",
+        "op": "bool"
+       },
+       "kind": "observation",
+       "monitored": true,
+       "name": "not_occ",
+       "source": "occ",
+       "targets": [
+        "not_occ"
+       ],
+       "time": 0.0
+      }
+     ]
+    }
+   ],
+   "equations": [],
+   "interfaces": [],
+   "name": "system_down",
+   "ports": [],
+   "propagations": []
+  }
+ ],
+ "connections": [],
+ "indicators": [],
+ "name": "modes",
+ "targets": [
+  {
+   "automaton": "ev",
+   "component": "system_down",
+   "name": "system_down",
+   "state": "occ"
+  }
+ ]
+}

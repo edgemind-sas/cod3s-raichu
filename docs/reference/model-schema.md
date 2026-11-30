@@ -963,7 +963,7 @@ fill or serve rate, or a finite demand). From Python the refusal is a
 message.
 
 The value must be finite and positive. Absent, nothing is reserved and
-nothing is checked. The `pyraichu.muscadet` layer declares `1e30`, the
+nothing is checked. The muscadet translator declares `1e30`, the
 stand-in it writes, on every model with a continuous network. A document
 carrying the field declares the `unbounded_rate` feature:
 
@@ -1105,7 +1105,7 @@ and non-zero reached are what the reference engine's visit count and
 has-been-non-zero flag return on a natively built model whose value is
 set by start methods, and a cod3s or muscadet study reads its
 `nb-occurrences` and `had_value` measures on them
-([Platform import](../guides/platform-import.md#matching-the-studys-measures)).
+([Platform import](https://github.com/edgemind-sas/muscadet/blob/master/docs/manual/raichu/platform-studies.md#matching-the-studys-measures)).
 The initial value is the series' first entry, the fixpoint the
 initialization reaches; a later entry dated `t = 0` is a transition
 firing at `t = 0` and counts as a departure, as it does on the reference

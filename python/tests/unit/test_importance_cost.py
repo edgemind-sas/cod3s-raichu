@@ -31,6 +31,8 @@ import pytest
 
 import pyraichu
 
+from native_modes import failure_mode, reliability_model
+
 REPO = Path(__file__).resolve().parents[3]
 HYBRID = REPO / "benchmarks" / "models" / "heated_room_s3.json"
 
@@ -124,49 +126,19 @@ def discrete_model(pairs: int):
     will ever be. The worst case for the ratio, and the right case for
     measuring the shape of the growth."""
     blocks = [f"{side}{i}" for i in range(pairs) for side in ("a", "b")]
-    objects = [
-        {
-            "type": "ObjFM",
-            "name": f"fm_{block}",
-            "targets": [block],
-            "failure": [{"law": "exp", "rate": 0.01}],
-            "repair": [{"law": "exp", "rate": 0.05}],
-            "failure_effects": {"flow": False},
-        }
-        for block in blocks
-    ] + [
-        {
-            "type": "ObjEvent",
-            "name": "system_down",
-            "target": True,
-            "cond": [
-                [
-                    {"obj": f"a{i}", "attr": "flow", "ope": "==", "value": False},
-                    {"obj": f"b{i}", "attr": "flow", "ope": "==", "value": False},
-                ]
-                for i in range(pairs)
-            ],
-        },
-    ]
     return pyraichu.load_model(
-        {
-            "name": "plant",
-            "plugins": {"muscadet": {"objects": objects}},
-            "components": [
-                {
-                    "name": block,
-                    "attributes": [
-                        {
-                            "name": "flow",
-                            "kind": "bool",
-                            "init": {"kind": "bool", "value": True},
-                        }
-                    ],
-                }
+        reliability_model(
+            "plant",
+            blocks,
+            [
+                failure_mode(
+                    f"fm_{block}", block, {"law": "exp", "rate": 0.01}, {"law": "exp", "rate": 0.05}
+                )
                 for block in blocks
             ],
-            "indicators": [],
-        }
+            "system_down",
+            [[f"a{i}", f"b{i}"] for i in range(pairs)],
+        )
     )
 
 

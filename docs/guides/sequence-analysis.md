@@ -10,72 +10,75 @@ the event, weighted by how many trajectories they explain.
 
 ## Declaring a feared event
 
-The simplest way is an `ObjEvent` plugin object flagged `"target": true`:
-its `occ` state becomes the trajectory-stopping target and the label of
-every recorded sequence.
-
-```json
-{
-  "type": "ObjEvent", "name": "system_down", "target": true,
-  "cond": [[
-    {"obj": "A", "attr": "flow", "ope": "==", "value": false},
-    {"obj": "B", "attr": "flow", "ope": "==", "value": false}
-  ]]
-}
-```
-
-At the native level this is a model-wide `targets` entry: any automaton
-state can be one (see the [model schema](../reference/model-schema.md)):
+A feared event is a model-wide `targets` entry. It names an automaton
+state, and any automaton state can be one (see the
+[model schema](../reference/model-schema.md)):
 
 ```json
 "targets": [{"name": "system_down", "component": "system_down",
              "automaton": "ev", "state": "occ"}]
 ```
 
+The usual shape is an **observer**: a component without attributes (here
+`system_down`) whose automaton `ev` has two states, `not_occ` and `occ`.
+A transition of zero delay enters `occ` as soon as its guard holds, here
+when neither `A` nor `B` delivers, and the reverse transition leaves it
+when the guard falls (the committed example wraps this guard in an `or`
+of one term, one term per way of losing the system):
+
+```json
+{"name": "occ", "source": "not_occ", "targets": ["occ"],
+ "distrib": "delay", "time": 0.0,
+ "guard": {"op": "bool", "bool_op": "and", "args": [
+   {"op": "cmp", "cmp": "eq",
+    "lhs": {"op": "attr", "attr": {"component": "A", "attribute": "flow"}},
+    "rhs": {"op": "const", "value": {"kind": "bool", "value": false}}},
+   {"op": "cmp", "cmp": "eq",
+    "lhs": {"op": "attr", "attr": {"component": "B", "attribute": "flow"}},
+    "rhs": {"op": "const", "value": {"kind": "bool", "value": false}}}]},
+ "monitored": true, "cycle_group": "system_down", "kind": "observation"}
+```
+
+The `occ` state of the observer is the trajectory-stopping target, and
+the name of the `targets` entry labels every recorded sequence that ends
+on it.
+
 When a target state activates, the engine finishes the current instant
 (everything due at the same date still fires), records the **end cause**,
 and stops the trajectory: the *first-occurrence* semantics of safety
 campaigns.
 
-A study written in muscadet says the same thing by naming the event on the
-**run** rather than on the model: `system.simulate(params, engine="raichu",
-targets=["EVT_LOSS"])`, and `pyraichu.muscadet.engine.build_model(spec,
-targets=[...])` for the model this page's `analyse_sequences` takes. One
-system is run twice, free-cycling for its availability figures and
-first-occurrence for its sequences, which is why a target is a parameter of
-the run there. See the [muscadet engine guide](muscadet-engine.md).
+A study written in muscadet names its feared events when it selects this
+engine, on the **run** rather than on the model: one system is run twice,
+free-cycling for its availability figures and first-occurrence for its
+sequences. This is documented with muscadet, whose translator
+(`muscadet.engines.raichu`) writes the observer and the `targets` entry.
 
 ## From trajectories to minimal cut sequences
 
 `pyraichu.analyse_sequences` runs the campaign and the whole reduction
 pipeline:
 
+The example is the native document
+`examples/block_diagrams/redundant_pair_common_cause.json`. Two components
+`A` and `B` each hold a boolean attribute `flow`. A component `fm` holds
+one failure mode with common-cause orders over the two, as three automata:
+`fm__cc_1` and `fm__cc_2` are the independent failures of `A` and of `B`
+(order 1, rate 0.1), and `fm__cc_1_2` fails both at once (order 2, rate
+0.03). Each is repaired at rate 0.5, and a propagation of `fm` clears the
+`flow` of a component while one of the automata that reach it is in its
+`occ` state. The observer `system_down` and its `targets` entry are those
+of the previous section, and an indicator `system_down_occ` reads the
+observer's `occ` state.
+
 ```python
+import json
+from pathlib import Path
+
 import pyraichu
 
-model = pyraichu.load_model({
-    "name": "redundant_pair",
-    "plugins": {"muscadet": {"objects": [
-        # One failure mode with common-cause orders over two targets:
-        # order 1 = independent failures, order 2 = both at once.
-        {"type": "ObjFM", "name": "fm", "targets": ["A", "B"],
-         "failure": [{"law": "exp", "rate": 0.1}, {"law": "exp", "rate": 0.03}],
-         "repair":  [{"law": "exp", "rate": 0.5}, {"law": "exp", "rate": 0.5}],
-         "failure_effects": {"flow": False}},
-        {"type": "ObjEvent", "name": "system_down", "target": True,
-         "cond": [[{"obj": "A", "attr": "flow", "ope": "==", "value": False},
-                   {"obj": "B", "attr": "flow", "ope": "==", "value": False}]]},
-    ]}},
-    "components": [
-        {"name": n,
-         "attributes": [{"name": "flow", "kind": "bool",
-                         "init": {"kind": "bool", "value": True}}]}
-        for n in ("A", "B")
-    ],
-    "indicators": [{"name": "system_down_occ", "target": "state",
-                    "component": "system_down", "automaton": "ev",
-                    "state": "occ"}],
-})
+model = pyraichu.load_model(json.loads(
+    Path("examples/block_diagrams/redundant_pair_common_cause.json").read_text()))
 
 cuts = pyraichu.analyse_sequences(model, nb_runs=2000, t_max=100.0, seed=42)
 for cut in cuts:
@@ -106,8 +109,9 @@ flowchart LR
     M --> O(["minimal cut<br/>sequences"])
 ```
 
-1. **Record**: each trajectory logs its *monitored* transitions (the
-   plugin marks failure/repair and event transitions automatically) and
+1. **Record**: each trajectory logs its *monitored* transitions (in the
+   example, the failures, the repairs and the observer's two transitions;
+   see [Model annotations](#model-annotations-for-sequence-recording)) and
    stops at the first target.
 2. **Cancel transient cycles**: a failure that was repaired *before*
    the feared event did not cause it: paired failure/repair events of
@@ -166,8 +170,10 @@ through a quantity that remembers it:
   an automaton read only by recorded automata that copy it at once (two
   states, left instantly and without effect on complementary guards), so
   that its state is at every instant what their recorded events show: the
-  own automaton of a muscadet `external` failure mode and the mirrors it
-  drives on its targets; and an automaton entered and left at once on a
+  driver automaton of a failure mode and the mirrors it drives on its
+  targets (the shape shown in
+  [importance measures](importance-measures.md#failure-modes-components-and-groups));
+  and an automaton entered and left at once on a
   condition and its negation, whose state follows its inputs. A recorded
   reader that waits (a rate, a delay) does not exempt what it reads: it
   fires after the repair, and the sequence would not show that its input
@@ -190,7 +196,7 @@ A last check backs the decision up. A trajectory that reached a feared
 event and that cancellation would still leave empty, or with only repairs
 and observations while a declared failure was cancelled, keeps its cycles:
 a feared event cannot happen without a cause. The declared roles come from
-each transition's `kind` (the muscadet plugin declares them); an event
+each transition's `kind` (the model of the example declares them); an event
 whose transition declares none is counted as a possible cause.
 `analyse_sequences` emits a `pyraichu.ReductionWarning` when that happens,
 since it means a memory the decision did not see or a feared event with an
@@ -269,8 +275,8 @@ Every event of `campaign.cleaned` and `campaign.minimal` (and of what
 
 `kind` is what the raw corpus records for the event, so a reader tells a
 failure from a repair by what the model declares rather than by the name of
-a state (`occ` and `rep` are muscadet's names; a hand-written model calls
-them what it likes). It is `null` when the transition declares no `kind`,
+a state (`occ` and `rep` are the names of this page's model, those the
+muscadet translator writes; a model calls them what it likes). It is `null` when the transition declares no `kind`,
 when it entered a branch other than its first declared target, and on a
 cleaned event whose merged trajectories do not all declare the same kind:
 the field states what is true of every trajectory behind the event, and
@@ -296,7 +302,8 @@ automaton: two automata of one component that reach a state of the same
 name (an independent and a common-cause mode of one pump, both reaching
 `down`) are two causes, and give two paths. Before 0.99.0 the automaton was not
 part of that identity, so such events merged into one path; on a model whose
-automata name their states apart, as muscadet's do, nothing changes.
+automata name their states apart, as those of the example do, nothing
+changes.
 
 A corpus written before 0.83.0 names no automaton, and one written before
 0.85.0 declares no kind: re-reduced with `analyse_raw_sequences`, its events
@@ -379,9 +386,25 @@ for name, component in analysis.components.items():
     print(name, component.birnbaum[-1], component.fussell_vesely[-1])
 ```
 
-## Native model, without plugins
+## Model annotations for sequence recording
 
-Sequence recording works on hand-written models too: set
-`"monitored": true` on the transitions you want in the sequences, group
-failure/repair pairs with a shared `"cycle_group"`, and declare
-`targets`. The plugin layer simply does this annotation for you.
+Sequence recording reads four annotations of the model document:
+
+- `"monitored": true` on the transitions to keep in the sequences;
+- a shared `"cycle_group"` on a failure and its repair, so that step 2
+  can pair them;
+- a `"kind"` on each of them (`"failure"`, `"repair"`, `"observation"`),
+  the role the reduction and the importance measures read;
+- the `targets` entries that name the feared events.
+
+The failure and the repair of `fm__cc_1` in the example carry all three
+transition annotations:
+
+```json
+[{"name": "occ__cc_1", "source": "rep__cc_1", "targets": ["occ__cc_1"],
+  "distrib": "exp", "rate": 0.1,
+  "monitored": true, "cycle_group": "fm__cc_1", "kind": "failure"},
+ {"name": "rep__cc_1", "source": "occ__cc_1", "targets": ["rep__cc_1"],
+  "distrib": "exp", "rate": 0.5,
+  "monitored": true, "cycle_group": "fm__cc_1", "kind": "repair"}]
+```

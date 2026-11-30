@@ -139,7 +139,7 @@ shows. Redundancy turned a 17 % outage into a 3 % one.
 
 !!! tip "You do not have to write this by hand"
     For flow/reliability networks like this one, the
-    [muscadet authoring layer](../guides/muscadet-and-plugins.md) builds
+    [muscadet authoring layer](https://github.com/edgemind-sas/muscadet/blob/master/docs/manual/raichu/authoring.md), shipped with muscadet, builds
     the same native model from a few lines of Python
     (`add_flow_in` / `add_flow_out` / failure modes). This chapter shows
     what it generates underneath.

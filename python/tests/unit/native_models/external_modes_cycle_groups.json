@@ -1,0 +1,1023 @@
+{
+ "components": [
+  {
+   "attributes": [
+    {
+     "init": {
+      "kind": "bool",
+      "value": true
+     },
+     "kind": "bool",
+     "name": "flow"
+    }
+   ],
+   "automata": [
+    {
+     "init": "wear_A__rep",
+     "name": "wear_A",
+     "states": [
+      "wear_A__rep",
+      "wear_A__occ"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "wear_A",
+       "distrib": "delay",
+       "guard": {
+        "cmp": "eq",
+        "lhs": {
+         "attr": {
+          "attribute": "ctrl_wear_A_A",
+          "component": "wear_A"
+         },
+         "op": "attr"
+        },
+        "op": "cmp",
+        "rhs": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": true
+         }
+        }
+       },
+       "kind": "failure",
+       "monitored": true,
+       "name": "wear_A__occ",
+       "source": "wear_A__rep",
+       "targets": [
+        "wear_A__occ"
+       ],
+       "time": 0.0
+      },
+      {
+       "cycle_group": "wear_A",
+       "distrib": "delay",
+       "guard": {
+        "cmp": "eq",
+        "lhs": {
+         "attr": {
+          "attribute": "ctrl_wear_A_A",
+          "component": "wear_A"
+         },
+         "op": "attr"
+        },
+        "op": "cmp",
+        "rhs": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": false
+         }
+        }
+       },
+       "kind": "repair",
+       "monitored": true,
+       "name": "wear_A__rep",
+       "source": "wear_A__occ",
+       "targets": [
+        "wear_A__rep"
+       ],
+       "time": 0.0
+      }
+     ]
+    }
+   ],
+   "name": "A",
+   "propagations": [
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "flow",
+        "component": "A"
+       },
+       "value": {
+        "cond": {
+         "op": "state_active",
+         "state": {
+          "automaton": "wear_A",
+          "component": "A",
+          "state": "wear_A__occ"
+         }
+        },
+        "op": "if",
+        "otherwise": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": true
+         }
+        },
+        "then": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": false
+         }
+        }
+       }
+      }
+     ],
+     "name": "apply_wear_A"
+    }
+   ]
+  },
+  {
+   "attributes": [
+    {
+     "init": {
+      "kind": "bool",
+      "value": true
+     },
+     "kind": "bool",
+     "name": "flow"
+    }
+   ],
+   "automata": [
+    {
+     "init": "wear_BC__rep",
+     "name": "wear_BC",
+     "states": [
+      "wear_BC__rep",
+      "wear_BC__occ"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "wear_BC",
+       "distrib": "delay",
+       "guard": {
+        "cmp": "eq",
+        "lhs": {
+         "attr": {
+          "attribute": "ctrl_wear_BC_B",
+          "component": "wear_BC"
+         },
+         "op": "attr"
+        },
+        "op": "cmp",
+        "rhs": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": true
+         }
+        }
+       },
+       "kind": "failure",
+       "monitored": true,
+       "name": "wear_BC__occ",
+       "source": "wear_BC__rep",
+       "targets": [
+        "wear_BC__occ"
+       ],
+       "time": 0.0
+      },
+      {
+       "cycle_group": "wear_BC",
+       "distrib": "delay",
+       "guard": {
+        "cmp": "eq",
+        "lhs": {
+         "attr": {
+          "attribute": "ctrl_wear_BC_B",
+          "component": "wear_BC"
+         },
+         "op": "attr"
+        },
+        "op": "cmp",
+        "rhs": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": false
+         }
+        }
+       },
+       "kind": "repair",
+       "monitored": true,
+       "name": "wear_BC__rep",
+       "source": "wear_BC__occ",
+       "targets": [
+        "wear_BC__rep"
+       ],
+       "time": 0.0
+      }
+     ]
+    }
+   ],
+   "name": "B",
+   "propagations": [
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "flow",
+        "component": "B"
+       },
+       "value": {
+        "cond": {
+         "op": "state_active",
+         "state": {
+          "automaton": "wear_BC",
+          "component": "B",
+          "state": "wear_BC__occ"
+         }
+        },
+        "op": "if",
+        "otherwise": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": true
+         }
+        },
+        "then": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": false
+         }
+        }
+       }
+      }
+     ],
+     "name": "apply_wear_BC"
+    }
+   ]
+  },
+  {
+   "attributes": [
+    {
+     "init": {
+      "kind": "bool",
+      "value": true
+     },
+     "kind": "bool",
+     "name": "flow"
+    }
+   ],
+   "automata": [
+    {
+     "init": "wear_BC__rep",
+     "name": "wear_BC",
+     "states": [
+      "wear_BC__rep",
+      "wear_BC__occ"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "wear_BC",
+       "distrib": "delay",
+       "guard": {
+        "cmp": "eq",
+        "lhs": {
+         "attr": {
+          "attribute": "ctrl_wear_BC_C",
+          "component": "wear_BC"
+         },
+         "op": "attr"
+        },
+        "op": "cmp",
+        "rhs": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": true
+         }
+        }
+       },
+       "kind": "failure",
+       "monitored": true,
+       "name": "wear_BC__occ",
+       "source": "wear_BC__rep",
+       "targets": [
+        "wear_BC__occ"
+       ],
+       "time": 0.0
+      },
+      {
+       "cycle_group": "wear_BC",
+       "distrib": "delay",
+       "guard": {
+        "cmp": "eq",
+        "lhs": {
+         "attr": {
+          "attribute": "ctrl_wear_BC_C",
+          "component": "wear_BC"
+         },
+         "op": "attr"
+        },
+        "op": "cmp",
+        "rhs": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": false
+         }
+        }
+       },
+       "kind": "repair",
+       "monitored": true,
+       "name": "wear_BC__rep",
+       "source": "wear_BC__occ",
+       "targets": [
+        "wear_BC__rep"
+       ],
+       "time": 0.0
+      }
+     ]
+    }
+   ],
+   "name": "C",
+   "propagations": [
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "flow",
+        "component": "C"
+       },
+       "value": {
+        "cond": {
+         "op": "state_active",
+         "state": {
+          "automaton": "wear_BC",
+          "component": "C",
+          "state": "wear_BC__occ"
+         }
+        },
+        "op": "if",
+        "otherwise": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": true
+         }
+        },
+        "then": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": false
+         }
+        }
+       }
+      }
+     ],
+     "name": "apply_wear_BC"
+    }
+   ]
+  },
+  {
+   "attributes": [
+    {
+     "init": {
+      "kind": "bool",
+      "value": false
+     },
+     "kind": "bool",
+     "name": "ctrl_wear_A_A"
+    }
+   ],
+   "automata": [
+    {
+     "init": "rep",
+     "name": "fm",
+     "states": [
+      "rep",
+      "occ"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "fm",
+       "distrib": "exp",
+       "guard": {
+        "args": [
+         {
+          "op": "const",
+          "value": {
+           "kind": "bool",
+           "value": true
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "wear_A",
+           "component": "A",
+           "state": "wear_A__rep"
+          }
+         }
+        ],
+        "bool_op": "and",
+        "op": "bool"
+       },
+       "monitored": false,
+       "name": "failure",
+       "rate": 0.01,
+       "source": "rep",
+       "targets": [
+        "occ"
+       ]
+      },
+      {
+       "cycle_group": "fm",
+       "distrib": "exp",
+       "guard": {
+        "args": [
+         {
+          "op": "const",
+          "value": {
+           "kind": "bool",
+           "value": true
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "wear_A",
+           "component": "A",
+           "state": "wear_A__occ"
+          }
+         }
+        ],
+        "bool_op": "and",
+        "op": "bool"
+       },
+       "monitored": false,
+       "name": "repair",
+       "rate": 0.5,
+       "source": "occ",
+       "targets": [
+        "rep"
+       ]
+      }
+     ]
+    }
+   ],
+   "equations": [],
+   "interfaces": [],
+   "name": "wear_A",
+   "ports": [],
+   "propagations": [
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "ctrl_wear_A_A",
+        "component": "wear_A"
+       },
+       "value": {
+        "op": "state_active",
+        "state": {
+         "automaton": "fm",
+         "component": "wear_A",
+         "state": "occ"
+        }
+       }
+      }
+     ],
+     "name": "update_ctrl_wear_A_A"
+    }
+   ]
+  },
+  {
+   "attributes": [
+    {
+     "init": {
+      "kind": "bool",
+      "value": false
+     },
+     "kind": "bool",
+     "name": "ctrl_wear_BC_B"
+    },
+    {
+     "init": {
+      "kind": "bool",
+      "value": false
+     },
+     "kind": "bool",
+     "name": "ctrl_wear_BC_C"
+    }
+   ],
+   "automata": [
+    {
+     "init": "rep__cc_1",
+     "name": "fm__cc_1",
+     "states": [
+      "rep__cc_1",
+      "occ__cc_1"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "fm__cc_1",
+       "distrib": "exp",
+       "guard": {
+        "args": [
+         {
+          "op": "const",
+          "value": {
+           "kind": "bool",
+           "value": true
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "wear_BC",
+           "component": "B",
+           "state": "wear_BC__rep"
+          }
+         }
+        ],
+        "bool_op": "and",
+        "op": "bool"
+       },
+       "monitored": false,
+       "name": "occ__cc_1",
+       "rate": 0.05,
+       "source": "rep__cc_1",
+       "targets": [
+        "occ__cc_1"
+       ]
+      },
+      {
+       "cycle_group": "fm__cc_1",
+       "distrib": "exp",
+       "guard": {
+        "args": [
+         {
+          "op": "const",
+          "value": {
+           "kind": "bool",
+           "value": true
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "wear_BC",
+           "component": "B",
+           "state": "wear_BC__occ"
+          }
+         }
+        ],
+        "bool_op": "and",
+        "op": "bool"
+       },
+       "monitored": false,
+       "name": "rep__cc_1",
+       "rate": 0.5,
+       "source": "occ__cc_1",
+       "targets": [
+        "rep__cc_1"
+       ]
+      }
+     ]
+    },
+    {
+     "init": "rep__cc_2",
+     "name": "fm__cc_2",
+     "states": [
+      "rep__cc_2",
+      "occ__cc_2"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "fm__cc_2",
+       "distrib": "exp",
+       "guard": {
+        "args": [
+         {
+          "op": "const",
+          "value": {
+           "kind": "bool",
+           "value": true
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "wear_BC",
+           "component": "C",
+           "state": "wear_BC__rep"
+          }
+         }
+        ],
+        "bool_op": "and",
+        "op": "bool"
+       },
+       "monitored": false,
+       "name": "occ__cc_2",
+       "rate": 0.05,
+       "source": "rep__cc_2",
+       "targets": [
+        "occ__cc_2"
+       ]
+      },
+      {
+       "cycle_group": "fm__cc_2",
+       "distrib": "exp",
+       "guard": {
+        "args": [
+         {
+          "op": "const",
+          "value": {
+           "kind": "bool",
+           "value": true
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "wear_BC",
+           "component": "C",
+           "state": "wear_BC__occ"
+          }
+         }
+        ],
+        "bool_op": "and",
+        "op": "bool"
+       },
+       "monitored": false,
+       "name": "rep__cc_2",
+       "rate": 0.5,
+       "source": "occ__cc_2",
+       "targets": [
+        "rep__cc_2"
+       ]
+      }
+     ]
+    },
+    {
+     "init": "rep__cc_1_2",
+     "name": "fm__cc_1_2",
+     "states": [
+      "rep__cc_1_2",
+      "occ__cc_1_2"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "fm__cc_1_2",
+       "distrib": "exp",
+       "guard": {
+        "args": [
+         {
+          "op": "const",
+          "value": {
+           "kind": "bool",
+           "value": true
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "wear_BC",
+           "component": "B",
+           "state": "wear_BC__rep"
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "wear_BC",
+           "component": "C",
+           "state": "wear_BC__rep"
+          }
+         }
+        ],
+        "bool_op": "and",
+        "op": "bool"
+       },
+       "monitored": false,
+       "name": "occ__cc_1_2",
+       "rate": 0.01,
+       "source": "rep__cc_1_2",
+       "targets": [
+        "occ__cc_1_2"
+       ]
+      },
+      {
+       "cycle_group": "fm__cc_1_2",
+       "distrib": "exp",
+       "guard": {
+        "args": [
+         {
+          "op": "const",
+          "value": {
+           "kind": "bool",
+           "value": true
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "wear_BC",
+           "component": "B",
+           "state": "wear_BC__occ"
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "wear_BC",
+           "component": "C",
+           "state": "wear_BC__occ"
+          }
+         }
+        ],
+        "bool_op": "and",
+        "op": "bool"
+       },
+       "monitored": false,
+       "name": "rep__cc_1_2",
+       "rate": 0.5,
+       "source": "occ__cc_1_2",
+       "targets": [
+        "rep__cc_1_2"
+       ]
+      }
+     ]
+    }
+   ],
+   "equations": [],
+   "interfaces": [],
+   "name": "wear_BC",
+   "ports": [],
+   "propagations": [
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "ctrl_wear_BC_B",
+        "component": "wear_BC"
+       },
+       "value": {
+        "args": [
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "fm__cc_1",
+           "component": "wear_BC",
+           "state": "occ__cc_1"
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "fm__cc_1_2",
+           "component": "wear_BC",
+           "state": "occ__cc_1_2"
+          }
+         }
+        ],
+        "bool_op": "or",
+        "op": "bool"
+       }
+      }
+     ],
+     "name": "update_ctrl_wear_BC_B"
+    },
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "ctrl_wear_BC_C",
+        "component": "wear_BC"
+       },
+       "value": {
+        "args": [
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "fm__cc_2",
+           "component": "wear_BC",
+           "state": "occ__cc_2"
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "fm__cc_1_2",
+           "component": "wear_BC",
+           "state": "occ__cc_1_2"
+          }
+         }
+        ],
+        "bool_op": "or",
+        "op": "bool"
+       }
+      }
+     ],
+     "name": "update_ctrl_wear_BC_C"
+    }
+   ]
+  },
+  {
+   "attributes": [],
+   "automata": [
+    {
+     "init": "not_occ",
+     "name": "ev",
+     "states": [
+      "not_occ",
+      "occ"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "no_supply",
+       "distrib": "delay",
+       "guard": {
+        "args": [
+         {
+          "args": [
+           {
+            "cmp": "eq",
+            "lhs": {
+             "attr": {
+              "attribute": "flow",
+              "component": "A"
+             },
+             "op": "attr"
+            },
+            "op": "cmp",
+            "rhs": {
+             "op": "const",
+             "value": {
+              "kind": "bool",
+              "value": false
+             }
+            }
+           }
+          ],
+          "bool_op": "and",
+          "op": "bool"
+         },
+         {
+          "args": [
+           {
+            "cmp": "eq",
+            "lhs": {
+             "attr": {
+              "attribute": "flow",
+              "component": "B"
+             },
+             "op": "attr"
+            },
+            "op": "cmp",
+            "rhs": {
+             "op": "const",
+             "value": {
+              "kind": "bool",
+              "value": false
+             }
+            }
+           },
+           {
+            "cmp": "eq",
+            "lhs": {
+             "attr": {
+              "attribute": "flow",
+              "component": "C"
+             },
+             "op": "attr"
+            },
+            "op": "cmp",
+            "rhs": {
+             "op": "const",
+             "value": {
+              "kind": "bool",
+              "value": false
+             }
+            }
+           }
+          ],
+          "bool_op": "and",
+          "op": "bool"
+         }
+        ],
+        "bool_op": "or",
+        "op": "bool"
+       },
+       "kind": "observation",
+       "monitored": true,
+       "name": "occ",
+       "source": "not_occ",
+       "targets": [
+        "occ"
+       ],
+       "time": 0.0
+      },
+      {
+       "cycle_group": "no_supply",
+       "distrib": "delay",
+       "guard": {
+        "args": [
+         {
+          "args": [
+           {
+            "args": [
+             {
+              "cmp": "eq",
+              "lhs": {
+               "attr": {
+                "attribute": "flow",
+                "component": "A"
+               },
+               "op": "attr"
+              },
+              "op": "cmp",
+              "rhs": {
+               "op": "const",
+               "value": {
+                "kind": "bool",
+                "value": false
+               }
+              }
+             }
+            ],
+            "bool_op": "and",
+            "op": "bool"
+           },
+           {
+            "args": [
+             {
+              "cmp": "eq",
+              "lhs": {
+               "attr": {
+                "attribute": "flow",
+                "component": "B"
+               },
+               "op": "attr"
+              },
+              "op": "cmp",
+              "rhs": {
+               "op": "const",
+               "value": {
+                "kind": "bool",
+                "value": false
+               }
+              }
+             },
+             {
+              "cmp": "eq",
+              "lhs": {
+               "attr": {
+                "attribute": "flow",
+                "component": "C"
+               },
+               "op": "attr"
+              },
+              "op": "cmp",
+              "rhs": {
+               "op": "const",
+               "value": {
+                "kind": "bool",
+                "value": false
+               }
+              }
+             }
+            ],
+            "bool_op": "and",
+            "op": "bool"
+           }
+          ],
+          "bool_op": "or",
+          "op": "bool"
+         }
+        ],
+        "bool_op": "not",
+        "op": "bool"
+       },
+       "kind": "observation",
+       "monitored": true,
+       "name": "not_occ",
+       "source": "occ",
+       "targets": [
+        "not_occ"
+       ],
+       "time": 0.0
+      }
+     ]
+    }
+   ],
+   "equations": [],
+   "interfaces": [],
+   "name": "no_supply",
+   "ports": [],
+   "propagations": []
+  }
+ ],
+ "connections": [],
+ "indicators": [],
+ "name": "external_cycles",
+ "targets": [
+  {
+   "automaton": "ev",
+   "component": "no_supply",
+   "name": "no_supply",
+   "state": "occ"
+  }
+ ]
+}

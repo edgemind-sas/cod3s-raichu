@@ -119,7 +119,7 @@ seed would have drawn; the states and writes it records are the same.
 
 A muscadet system opens the same session with
 `system.isimu_start(engine="raichu")`: see
-[Running a muscadet model](muscadet-engine.md). What comes back is a
+[Running a muscadet model](muscadet.md). What comes back is a
 `pyraichu.Interactive`, stepped as described here.
 
 ## Operator-controlled continuous advancement
@@ -181,7 +181,7 @@ restoring another model's or an automatic session's snapshot is refused
 before committing it. `reset()` discards all programming and returns to the
 initial state. Counted work, as in automatic mode, is not rewound.
 
-The same explicit policy is available through
-`pyraichu.muscadet.engine.isimu_start(spec, operator_control=True)`. Platform
+The muscadet translator passes the same explicit policy through its own
+`isimu_start(spec, operator_control=True)`. Platform
 qualification remains separate from this engine API; a native feature alone
 does not establish a deployed platform capability.

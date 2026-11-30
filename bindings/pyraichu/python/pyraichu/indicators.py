@@ -66,7 +66,7 @@ __all__ = [
 #: declared and nothing else. That is the reading which changes nothing for
 #: the corpus of boolean studies: a model asking for the generated set says
 #: so. Every writer of a model document states it explicitly all the same
-#: (:meth:`pyraichu.muscadet.System.build_dict`), so the two authoring
+#: (:meth:`muscadet.engines.raichu.model.System.build_dict`), so the two authoring
 #: surfaces write one document rather than one document and its default.
 GENERATED_INDICATORS = "generated_indicators"
 

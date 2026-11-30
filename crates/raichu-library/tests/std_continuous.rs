@@ -1,7 +1,7 @@
 //! The continuous fragments of the standard library (unit U14).
 //!
-//! Their agreement with the muscadet plugin is characterised bench by bench
-//! in the Python unit suite (`test_library_std_continuous.py`); this file
+//! Their agreement with the muscadet translator is characterised bench by bench
+//! in muscadet's suite (`test_library_std_continuous.py`); this file
 //! pins what needs no plugin: the fragments exist and describe themselves,
 //! and a plant built from them meets a closed form.
 

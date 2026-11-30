@@ -1,6 +1,6 @@
 """The repair of an ``external`` failure mode cancels its failure.
 
-In the ``external`` behaviour a muscadet failure mode keeps its own occ/rep
+In the ``external`` behaviour a failure mode keeps its own occ/rep
 automaton (unmonitored) and drives, through a control attribute, a mirror
 automaton grafted on each target, which carries the recorded events. The
 mode's automaton reads the mirror back (the mutual lock), so the cycle-group
@@ -18,56 +18,18 @@ from __future__ import annotations
 
 import pyraichu
 
+from native_modes import native_model
+
 NB_RUNS = 4_000
 T_MAX = 200.0
 
 
-def _leaf(obj: str) -> dict:
-    return {"obj": obj, "attr": "flow", "ope": "==", "value": False}
-
-
-def _mode(name: str, targets: list[str], failure: list[dict]) -> dict:
-    """A repairable ``external`` mode cutting the flow of its targets."""
-    return {
-        "type": "ObjFM",
-        "name": name,
-        "behaviour": "external",
-        "targets": targets,
-        "failure": failure,
-        "repair": [{"law": "exp", "rate": 0.5}] * len(failure),
-        "failure_effects": {"flow": False},
-    }
-
-
 def _model():
-    """A in series with (B ∥ C); B and C share a common cause."""
-    exp = lambda rate: {"law": "exp", "rate": rate}  # noqa: E731
-    objects = [
-        _mode("wear_A", ["A"], [exp(0.01)]),
-        _mode("wear_BC", ["B", "C"], [exp(0.05), exp(0.01)]),
-        {
-            "type": "ObjEvent",
-            "name": "no_supply",
-            "target": True,
-            "cond": [[_leaf("A")], [_leaf("B"), _leaf("C")]],
-        },
-    ]
-    return pyraichu.load_model(
-        {
-            "name": "external_cycles",
-            "plugins": {"muscadet": {"objects": objects}},
-            "components": [
-                {
-                    "name": name,
-                    "attributes": [
-                        {"name": "flow", "kind": "bool", "init": {"kind": "bool", "value": True}}
-                    ],
-                }
-                for name in ("A", "B", "C")
-            ],
-            "indicators": [],
-        }
-    )
+    """A in series with (B ∥ C); B and C share a common cause. Every mode
+    is repairable (rate 0.5) and held beside its targets: `wear_A` on A at
+    rate 0.01, `wear_BC` on B and C at rates 0.05 (one alone) and 0.01
+    (both at once)."""
+    return pyraichu.load_model(native_model("external_modes_cycle_groups"))
 
 
 def test_every_group_of_an_external_model_is_cancellable():

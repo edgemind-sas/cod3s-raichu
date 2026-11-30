@@ -27,6 +27,8 @@ import pytest
 
 import pyraichu
 
+from native_modes import native_model
+
 #: The tightest quantity compared is a conditional proportion over the
 #: failed replicas; at this count its standard error is ≈ 0.003, so `TOL`
 #: is roughly six of them.
@@ -35,46 +37,9 @@ TOL = 0.02
 INSTANTS = [10.0, 20.0, 40.0]
 
 
-def _leaf(obj: str, attr: str) -> dict:
-    return {"obj": obj, "attr": attr, "ope": "==", "value": False}
-
-
-def _external(name: str, target: str, rate, attribute: str) -> dict:
-    """A non-repairable ``external`` mode of `target` writing `attribute`."""
-    failure = rate if isinstance(rate, list) else [{"law": "exp", "rate": rate}]
-    return {
-        "type": "ObjFM",
-        "name": name,
-        "behaviour": "external",
-        "targets": [target] if isinstance(target, str) else target,
-        "failure": failure,
-        "repair": None,
-        "failure_effects": {attribute: False},
-    }
-
-
-def _blocks(attributes: dict[str, list[str]]) -> list[dict]:
-    return [
-        {
-            "name": block,
-            "attributes": [
-                {"name": a, "kind": "bool", "init": {"kind": "bool", "value": True}}
-                for a in names
-            ],
-        }
-        for block, names in attributes.items()
-    ]
-
-
-def _load(objects: list[dict], attributes: dict[str, list[str]]):
-    return pyraichu.load_model(
-        {
-            "name": "modes",
-            "plugins": {"muscadet": {"objects": objects}},
-            "components": _blocks(attributes),
-            "indicators": [],
-        }
-    )
+def _load(name: str):
+    """The model document native_models/<name>.json, loaded."""
+    return pyraichu.load_model(native_model(name))
 
 
 # --- A in series with (B ∥ C), two modes on A --------------------------------
@@ -83,25 +48,9 @@ RATES = {"A1": 0.01, "A2": 0.015, "B": 0.05, "C": 0.08}
 
 
 def two_mode_model():
-    """`Φ = A1 ∨ A2 ∨ (B ∧ C)`: the two modes of A are two external modes
-    grafted on A, each writing its own attribute."""
-    objects = [
-        _external("fm1", "A", RATES["A1"], "ok1"),
-        _external("fm2", "A", RATES["A2"], "ok2"),
-        _external("fm_B", "B", RATES["B"], "ok"),
-        _external("fm_C", "C", RATES["C"], "ok"),
-        {
-            "type": "ObjEvent",
-            "name": "system_down",
-            "target": True,
-            "cond": [
-                [_leaf("A", "ok1")],
-                [_leaf("A", "ok2")],
-                [_leaf("B", "ok"), _leaf("C", "ok")],
-            ],
-        },
-    ]
-    return _load(objects, {"A": ["ok1", "ok2"], "B": ["ok"], "C": ["ok"]})
+    """`Φ = A1 ∨ A2 ∨ (B ∧ C)`: the two modes of A are two modes held
+    beside A, each writing its own attribute."""
+    return _load("importance_two_modes")
 
 
 def _q(instant: float) -> dict[str, float]:
@@ -234,24 +183,7 @@ def common_cause_model():
     """`Φ = B ∧ C`, each block with its own mode and a common cause that
     takes both down at once, and an intermediate observer of B that is
     not the feared event."""
-    down = {
-        "B": [_leaf("B", "ind"), _leaf("B", "cc")],
-        "C": [_leaf("C", "ind"), _leaf("C", "cc")],
-    }
-    objects = [
-        _external("fm_B", "B", CCF["B"], "ind"),
-        _external("fm_C", "C", CCF["C"], "ind"),
-        # Order 1 inactive, order 2 active: the common cause proper.
-        _external("ccf", ["B", "C"], [None, {"law": "exp", "rate": CCF["cc"]}], "cc"),
-        {"type": "ObjEvent", "name": "b_down", "cond": [[leaf] for leaf in down["B"]]},
-        {
-            "type": "ObjEvent",
-            "name": "system_down",
-            "target": True,
-            "cond": [[b, c] for b in down["B"] for c in down["C"]],
-        },
-    ]
-    return _load(objects, {"B": ["ind", "cc"], "C": ["ind", "cc"]})
+    return _load("importance_common_cause")
 
 
 @pytest.fixture(scope="module")
@@ -304,58 +236,17 @@ def test_selecting_every_recorded_state_lets_the_observer_in():
 # --- On-demand failures -------------------------------------------------------
 
 
-def _on_demand(kind: str) -> dict:
-    """The on-demand failure of D, solicited while the grid G is down, in
-    each of the three dialects that build one."""
-    demand = [[{"obj": "G", "attr": "ok", "ope": "==", "value": False}]]
-    if kind == "ObjFMInst":
-        return {
-            "type": "ObjFMInst",
-            "name": "start",
-            "targets": ["D"],
-            "failure": {"prob": 0.3},
-            "repair": 0.2,
-            "failure_cond": demand,
-            "failure_effects": {"ok": False},
-        }
-    return {
-        "type": "ObjFM",
-        "name": "start",
-        "behaviour": kind,
-        "targets": ["D"],
-        "failure": [{"law": "inst", "prob": 0.3}],
-        "repair": [{"law": "exp", "rate": 0.2}],
-        "failure_cond": demand,
-        "failure_effects": {"ok": False},
-    }
-
-
 def on_demand_model(kind: str):
     """`Φ = G ∧ D`: a repairable grid G, and a diesel D that fails to
     start with probability 0.3 on each loss of the grid. The grid is lost
     and restored many times over the horizon, so most draws are lost
-    before one is won."""
-    objects = [
-        {
-            "type": "ObjFM",
-            "name": "grid",
-            "targets": ["G"],
-            "failure": [{"law": "exp", "rate": 0.2}],
-            "repair": [{"law": "exp", "rate": 1.0}],
-            "failure_effects": {"ok": False},
-        },
-        _on_demand(kind),
-        {
-            "type": "ObjEvent",
-            "name": "blackout",
-            "target": True,
-            "cond": [[_leaf("G", "ok"), _leaf("D", "ok")]],
-        },
-    ]
-    return _load(objects, {"G": ["ok"], "D": ["ok"]})
+    before one is won. `kind` is where the draw is written: an automaton
+    of its own (`dedicated`), the mode's own automaton (`internal`), or a
+    mode held beside the diesel (`external`)."""
+    return _load(f"importance_on_demand_{kind}")
 
 
-@pytest.mark.parametrize("kind", ["ObjFMInst", "internal", "external"])
+@pytest.mark.parametrize("kind", ["dedicated", "internal", "external"])
 def test_an_on_demand_failure_is_a_basic_event(kind):
     """The draw is in the cut beside the grid, and the structure then
     judges the system down exactly where the trajectories recorded it.

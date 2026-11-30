@@ -1,0 +1,589 @@
+{
+ "components": [
+  {
+   "attributes": [
+    {
+     "init": {
+      "kind": "bool",
+      "value": true
+     },
+     "kind": "bool",
+     "name": "ok"
+    }
+   ],
+   "name": "G"
+  },
+  {
+   "attributes": [
+    {
+     "init": {
+      "kind": "bool",
+      "value": true
+     },
+     "kind": "bool",
+     "name": "ok"
+    }
+   ],
+   "automata": [
+    {
+     "init": "start__rep",
+     "name": "start",
+     "states": [
+      "start__rep",
+      "start__occ"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "start",
+       "distrib": "delay",
+       "guard": {
+        "cmp": "eq",
+        "lhs": {
+         "attr": {
+          "attribute": "ctrl_start_D",
+          "component": "start"
+         },
+         "op": "attr"
+        },
+        "op": "cmp",
+        "rhs": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": true
+         }
+        }
+       },
+       "kind": "failure",
+       "monitored": true,
+       "name": "start__occ",
+       "source": "start__rep",
+       "targets": [
+        "start__occ"
+       ],
+       "time": 0.0
+      },
+      {
+       "cycle_group": "start",
+       "distrib": "delay",
+       "guard": {
+        "cmp": "eq",
+        "lhs": {
+         "attr": {
+          "attribute": "ctrl_start_D",
+          "component": "start"
+         },
+         "op": "attr"
+        },
+        "op": "cmp",
+        "rhs": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": false
+         }
+        }
+       },
+       "kind": "repair",
+       "monitored": true,
+       "name": "start__rep",
+       "source": "start__occ",
+       "targets": [
+        "start__rep"
+       ],
+       "time": 0.0
+      }
+     ]
+    }
+   ],
+   "name": "D",
+   "propagations": [
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "ok",
+        "component": "D"
+       },
+       "value": {
+        "cond": {
+         "op": "state_active",
+         "state": {
+          "automaton": "start",
+          "component": "D",
+          "state": "start__occ"
+         }
+        },
+        "op": "if",
+        "otherwise": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": true
+         }
+        },
+        "then": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": false
+         }
+        }
+       }
+      }
+     ],
+     "name": "apply_start"
+    }
+   ]
+  },
+  {
+   "attributes": [],
+   "automata": [
+    {
+     "init": "rep",
+     "name": "fm",
+     "states": [
+      "rep",
+      "occ"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "fm",
+       "distrib": "exp",
+       "guard": {
+        "op": "const",
+        "value": {
+         "kind": "bool",
+         "value": true
+        }
+       },
+       "kind": "failure",
+       "monitored": true,
+       "name": "failure",
+       "rate": 0.2,
+       "source": "rep",
+       "targets": [
+        "occ"
+       ]
+      },
+      {
+       "cycle_group": "fm",
+       "distrib": "exp",
+       "guard": {
+        "op": "const",
+        "value": {
+         "kind": "bool",
+         "value": true
+        }
+       },
+       "kind": "repair",
+       "monitored": true,
+       "name": "repair",
+       "rate": 1.0,
+       "source": "occ",
+       "targets": [
+        "rep"
+       ]
+      }
+     ]
+    }
+   ],
+   "equations": [],
+   "interfaces": [],
+   "name": "grid",
+   "ports": [],
+   "propagations": [
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "ok",
+        "component": "G"
+       },
+       "value": {
+        "cond": {
+         "op": "state_active",
+         "state": {
+          "automaton": "fm",
+          "component": "grid",
+          "state": "occ"
+         }
+        },
+        "op": "if",
+        "otherwise": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": true
+         }
+        },
+        "then": {
+         "op": "const",
+         "value": {
+          "kind": "bool",
+          "value": false
+         }
+        }
+       }
+      }
+     ],
+     "name": "apply_effects"
+    }
+   ]
+  },
+  {
+   "attributes": [
+    {
+     "init": {
+      "kind": "bool",
+      "value": false
+     },
+     "kind": "bool",
+     "name": "ctrl_start_D"
+    }
+   ],
+   "automata": [
+    {
+     "init": "rep",
+     "name": "fm",
+     "states": [
+      "rep",
+      "occ",
+      "not_occ"
+     ],
+     "transitions": [
+      {
+       "distrib": "inst",
+       "guard": {
+        "args": [
+         {
+          "args": [
+           {
+            "args": [
+             {
+              "cmp": "eq",
+              "lhs": {
+               "attr": {
+                "attribute": "ok",
+                "component": "G"
+               },
+               "op": "attr"
+              },
+              "op": "cmp",
+              "rhs": {
+               "op": "const",
+               "value": {
+                "kind": "bool",
+                "value": false
+               }
+              }
+             }
+            ],
+            "bool_op": "and",
+            "op": "bool"
+           }
+          ],
+          "bool_op": "or",
+          "op": "bool"
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "start",
+           "component": "D",
+           "state": "start__rep"
+          }
+         }
+        ],
+        "bool_op": "and",
+        "op": "bool"
+       },
+       "name": "occ",
+       "probs": [
+        0.3
+       ],
+       "source": "rep",
+       "targets": [
+        "occ",
+        "not_occ"
+       ]
+      },
+      {
+       "distrib": "inst",
+       "guard": {
+        "args": [
+         {
+          "args": [
+           {
+            "args": [
+             {
+              "args": [
+               {
+                "cmp": "eq",
+                "lhs": {
+                 "attr": {
+                  "attribute": "ok",
+                  "component": "G"
+                 },
+                 "op": "attr"
+                },
+                "op": "cmp",
+                "rhs": {
+                 "op": "const",
+                 "value": {
+                  "kind": "bool",
+                  "value": false
+                 }
+                }
+               }
+              ],
+              "bool_op": "and",
+              "op": "bool"
+             }
+            ],
+            "bool_op": "or",
+            "op": "bool"
+           },
+           {
+            "op": "state_active",
+            "state": {
+             "automaton": "start",
+             "component": "D",
+             "state": "start__rep"
+            }
+           }
+          ],
+          "bool_op": "and",
+          "op": "bool"
+         }
+        ],
+        "bool_op": "not",
+        "op": "bool"
+       },
+       "name": "not_occ",
+       "probs": [],
+       "source": "not_occ",
+       "targets": [
+        "rep"
+       ]
+      },
+      {
+       "cycle_group": "fm",
+       "distrib": "exp",
+       "guard": {
+        "args": [
+         {
+          "op": "const",
+          "value": {
+           "kind": "bool",
+           "value": true
+          }
+         },
+         {
+          "op": "state_active",
+          "state": {
+           "automaton": "start",
+           "component": "D",
+           "state": "start__occ"
+          }
+         }
+        ],
+        "bool_op": "and",
+        "op": "bool"
+       },
+       "monitored": false,
+       "name": "repair",
+       "rate": 0.2,
+       "source": "occ",
+       "targets": [
+        "rep"
+       ]
+      }
+     ]
+    }
+   ],
+   "equations": [],
+   "interfaces": [],
+   "name": "start",
+   "ports": [],
+   "propagations": [
+    {
+     "effects": [
+      {
+       "target": {
+        "attribute": "ctrl_start_D",
+        "component": "start"
+       },
+       "value": {
+        "op": "state_active",
+        "state": {
+         "automaton": "fm",
+         "component": "start",
+         "state": "occ"
+        }
+       }
+      }
+     ],
+     "name": "update_ctrl_start_D"
+    }
+   ]
+  },
+  {
+   "attributes": [],
+   "automata": [
+    {
+     "init": "not_occ",
+     "name": "ev",
+     "states": [
+      "not_occ",
+      "occ"
+     ],
+     "transitions": [
+      {
+       "cycle_group": "blackout",
+       "distrib": "delay",
+       "guard": {
+        "args": [
+         {
+          "args": [
+           {
+            "cmp": "eq",
+            "lhs": {
+             "attr": {
+              "attribute": "ok",
+              "component": "G"
+             },
+             "op": "attr"
+            },
+            "op": "cmp",
+            "rhs": {
+             "op": "const",
+             "value": {
+              "kind": "bool",
+              "value": false
+             }
+            }
+           },
+           {
+            "cmp": "eq",
+            "lhs": {
+             "attr": {
+              "attribute": "ok",
+              "component": "D"
+             },
+             "op": "attr"
+            },
+            "op": "cmp",
+            "rhs": {
+             "op": "const",
+             "value": {
+              "kind": "bool",
+              "value": false
+             }
+            }
+           }
+          ],
+          "bool_op": "and",
+          "op": "bool"
+         }
+        ],
+        "bool_op": "or",
+        "op": "bool"
+       },
+       "kind": "observation",
+       "monitored": true,
+       "name": "occ",
+       "source": "not_occ",
+       "targets": [
+        "occ"
+       ],
+       "time": 0.0
+      },
+      {
+       "cycle_group": "blackout",
+       "distrib": "delay",
+       "guard": {
+        "args": [
+         {
+          "args": [
+           {
+            "args": [
+             {
+              "cmp": "eq",
+              "lhs": {
+               "attr": {
+                "attribute": "ok",
+                "component": "G"
+               },
+               "op": "attr"
+              },
+              "op": "cmp",
+              "rhs": {
+               "op": "const",
+               "value": {
+                "kind": "bool",
+                "value": false
+               }
+              }
+             },
+             {
+              "cmp": "eq",
+              "lhs": {
+               "attr": {
+                "attribute": "ok",
+                "component": "D"
+               },
+               "op": "attr"
+              },
+              "op": "cmp",
+              "rhs": {
+               "op": "const",
+               "value": {
+                "kind": "bool",
+                "value": false
+               }
+              }
+             }
+            ],
+            "bool_op": "and",
+            "op": "bool"
+           }
+          ],
+          "bool_op": "or",
+          "op": "bool"
+         }
+        ],
+        "bool_op": "not",
+        "op": "bool"
+       },
+       "kind": "observation",
+       "monitored": true,
+       "name": "not_occ",
+       "source": "occ",
+       "targets": [
+        "not_occ"
+       ],
+       "time": 0.0
+      }
+     ]
+    }
+   ],
+   "equations": [],
+   "interfaces": [],
+   "name": "blackout",
+   "ports": [],
+   "propagations": []
+  }
+ ],
+ "connections": [],
+ "indicators": [],
+ "name": "modes",
+ "targets": [
+  {
+   "automaton": "ev",
+   "component": "blackout",
+   "name": "blackout",
+   "state": "occ"
+  }
+ ]
+}
