@@ -165,9 +165,8 @@ print("unavailability:", round(failed.mean[-1], 3),
   optimisation, reproducibility, confidence intervals, numerical tuning,
   the causal journal, interactive simulation, FMI co-simulation import,
   sequence analysis, sequence-tree exploration, quantifying a study with
-  the five engines, importance measures, fault trees, the muscadet
-  authoring layer, running a muscadet model, platform import,
-  parallelism.
+  the five engines, importance measures, fault trees, component type
+  libraries, running a muscadet model, parallelism.
 - **[Raw sequence corpus format](reference/sequence-format.md)**: the
   file a sequence campaign writes, for auditing or another tool.
 - **[Benchmarks](benchmarks/cross-validation.md)**: RAICHU measured,
