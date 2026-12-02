@@ -178,6 +178,6 @@ transitions. From here:
 - the [advanced guides](../guides/reproducibility.md) cover, among
   others, reproducibility, numerical tuning, the causal journal,
   sequence analysis and exploration, quantifying a study, importance
-  measures, fault trees, the muscadet authoring layer and parallelism;
+  measures, fault trees, running a muscadet model and parallelism;
 - the [benchmarks](../benchmarks/cross-validation.md) show RAICHU
   measured against an established C++ engine.
